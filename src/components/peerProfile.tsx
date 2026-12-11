@@ -723,7 +723,7 @@ PeerProfile.PinnedMusic = () => {
 
 PeerProfile.Phone = () => {
   const context = useContext(PeerProfileContext);
-  const {i18n} = useHotReloadGuard();
+  const {i18n, rootScope} = useHotReloadGuard();
   const appConfig = useAppConfig();
 
   const phoneDetails = createMemo(() => {
@@ -736,9 +736,17 @@ PeerProfile.Phone = () => {
       return;
     }
 
+    // * OwpenGram: an email-signup account's phone is a random display number; the server
+    // * sends the account's own signup email instead, which is what its owner knows
+    const accountEmail = context.peerId === rootScope.myId ? appConfig.owpengram_account_email : undefined;
+    if(accountEmail) {
+      return {phone, isAnonymous: false, isEmail: true, formatted: accountEmail};
+    }
+
     return {
       phone,
       isAnonymous: appConfig.fragment_prefixes?.some((prefix) => phone.startsWith(prefix)) ?? false,
+      isEmail: false,
       formatted: formatUserPhone(phone)
     };
   });
@@ -780,7 +788,7 @@ PeerProfile.Phone = () => {
         <Row.Icon icon="phone_filled" />
         {/* a phone number reads left to right in any language */}
         <Row.Title><span dir="ltr">{phoneDetails().formatted}</span></Row.Title>
-        <Row.Subtitle>{i18n(phoneDetails().isAnonymous ? 'AnonymousNumber' : 'Phone')}</Row.Subtitle>
+        <Row.Subtitle>{phoneDetails().isEmail ? i18n('ContactDetails.Email') : i18n(phoneDetails().isAnonymous ? 'AnonymousNumber' : 'Phone')}</Row.Subtitle>
       </Row>
     </Show>
   );

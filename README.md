@@ -120,6 +120,7 @@ browser's console. Local storage and IndexedDB snapshots are covered by the
 - 🚀 [Server](https://github.com/owpengram/owpengram-server)
 - 🤖 [Android client](https://github.com/owpengram/owpengram-android-client)
 - 💻 [Desktop client](https://github.com/owpengram/owpengram-desktop-client)
+- 📱 [iPhone client](https://github.com/owpengram/owpengram-ios)
 - 🎁 [Gift packs](https://github.com/owpengram/owpengram-giftpacks)
 - 🏢 [GitHub organization](https://github.com/owpengram)
 
@@ -127,6 +128,10 @@ browser's console. Local storage and IndexedDB snapshots are covered by the
 
 - 📢 Channel: [@owpengram](https://t.me/owpengram)
 - 💬 Chat: [Join the discussion](https://t.me/+sVB6Ymv70jEwNTAy)
+- 𝕏 X: [@owpengram](https://x.com/owpengram)
+- ▶️ YouTube: [@owpengram](https://www.youtube.com/@owpengram)
+- 🎵 TikTok: [@owpengram](https://www.tiktok.com/@owpengram)
+- 🌍 Website: [owpengram.org](https://owpengram.org)
 
 ## 📄 License
 
