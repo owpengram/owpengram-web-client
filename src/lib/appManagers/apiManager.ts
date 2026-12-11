@@ -609,7 +609,16 @@ export class ApiManager extends ApiManagerMethods {
         serverSalt: options.authKey.serverSalt
       }),
       load: async() => (await AccountController.get(this.getAccountNumber())).temp_auth_keys?.[key],
-      store: (stored) => this.storeTempAuthKey(key, stored)
+      store: (stored) => this.storeTempAuthKey(key, stored),
+      // * the server drops a permanent key that never signed in after a day unused, and the
+      // * one kept here would wedge the sign-in screen for good: start over with new keys.
+      // * A signed-in key is only dropped with its session, which the server tells otherwise
+      onPermanentKeyRejected: async() => {
+        const accountData = await AccountController.get(this.getAccountNumber());
+        if(!accountData.userId) {
+          this.logOut();
+        }
+      }
     });
   }
 

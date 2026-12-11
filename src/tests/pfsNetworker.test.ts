@@ -272,3 +272,53 @@ describe('TempAuthKeys kept between runs', () => {
     expect(tempAuthKeys.getAuthKey()).toBe(second);
   });
 });
+
+// * the server forgets a permanent key that never signed in after a day unused, and every binding to it is refused
+describe('TempAuthKeys with a permanent key the server has forgotten', () => {
+  const refused = () => Object.assign(new Error('refused'), {type: 'ENCRYPTED_MESSAGE_INVALID'});
+
+  test('asks for a new permanent key once the bindings are refused three times in a row', async() => {
+    vi.useFakeTimers();
+    try {
+      const onPermanentKeyRejected = vi.fn();
+      const tempAuthKeys = makeTempAuthKeys(await makePermAuthKey(), {load: async() => undefined, onPermanentKeyRejected});
+      const fresh = await makeTempAuthKey();
+      vi.spyOn(tempAuthKeys as any, 'makeOne')
+      .mockRejectedValueOnce(refused())
+      .mockRejectedValueOnce(refused())
+      .mockRejectedValueOnce(refused())
+      .mockResolvedValueOnce(fresh);
+
+      tempAuthKeys.getAuthKey();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(onPermanentKeyRejected).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(onPermanentKeyRejected).toHaveBeenCalledTimes(1);
+      expect(tempAuthKeys.getAuthKey()).toBe(fresh);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('keeps the permanent key when another failure breaks the run', async() => {
+    vi.useFakeTimers();
+    try {
+      const onPermanentKeyRejected = vi.fn();
+      const tempAuthKeys = makeTempAuthKeys(await makePermAuthKey(), {load: async() => undefined, onPermanentKeyRejected});
+      const fresh = await makeTempAuthKey();
+      vi.spyOn(tempAuthKeys as any, 'makeOne')
+      .mockRejectedValueOnce(refused())
+      .mockRejectedValueOnce(refused())
+      .mockRejectedValueOnce(Object.assign(new Error('timeout'), {type: 'TIMEOUT'}))
+      .mockRejectedValueOnce(refused())
+      .mockResolvedValueOnce(fresh);
+
+      tempAuthKeys.getAuthKey();
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(onPermanentKeyRejected).not.toHaveBeenCalled();
+      expect(tempAuthKeys.getAuthKey()).toBe(fresh);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

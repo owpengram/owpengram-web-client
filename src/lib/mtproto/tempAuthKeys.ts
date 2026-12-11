@@ -14,6 +14,8 @@ export const TEMP_AUTH_KEY_EXPIRES_IN = 86400;
 // * making, binding and introducing a key, all over one connection
 const MAKE_TIMEOUT = 30000;
 const MAX_RETRY_DELAY = 16000;
+// * bindings refused in a row (ENCRYPTED_MESSAGE_INVALID) before the permanent key is taken for gone
+const PERM_KEY_REJECTIONS = 3;
 // * a kept key with less than this left is not worth picking up: a fresh one is made instead
 const RESTORE_MIN_LIFETIME = 10 * 60;
 
@@ -40,7 +42,9 @@ export type TempAuthKeysOptions = {
   createNetworker: (options: {authKey: MTAuthKey, permAuthKey: MTAuthKey}) => MTPNetworker,
   // * the key kept from an earlier run, and keeping the current one (`undefined` drops it)
   load?: () => Promise<StoredTempAuthKey>,
-  store?: (stored: StoredTempAuthKey) => void
+  store?: (stored: StoredTempAuthKey) => void,
+  // * the server keeps refusing the bindings: the permanent key is gone there
+  onPermanentKeyRejected?: () => void
 };
 
 /**
@@ -60,6 +64,7 @@ export default class TempAuthKeys {
   private making: Promise<void>;
   private networkers: Set<MTPNetworker> = new Set();
   private failures = 0;
+  private permKeyRejections = 0;
   private restored: boolean;
   private log: ReturnType<typeof logger>;
 
@@ -164,6 +169,18 @@ export default class TempAuthKeys {
         });
         return;
       } catch(err) {
+        // * a fresh temporary key, in a session of its own, refused again and again: the server no longer
+        // * knows the permanent key it is bound to (it forgets an unused one that never signed in)
+        if((err as ApiError)?.type === 'ENCRYPTED_MESSAGE_INVALID') {
+          if(++this.permKeyRejections >= PERM_KEY_REJECTIONS) {
+            this.permKeyRejections = 0;
+            this.log.error('the permanent key is refused, starting over');
+            this.options.onPermanentKeyRejected?.();
+          }
+        } else {
+          this.permKeyRejections = 0;
+        }
+
         const delay = Math.min(MAX_RETRY_DELAY, 1000 * 2 ** this.failures++);
         this.log.error('can\'t make temporary auth key, retrying in', delay, err);
         await pause(delay);
