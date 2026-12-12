@@ -11,6 +11,7 @@ import type {
 import type {ChatRights} from '@appManagers/appChatsManager';
 import PopupElement, {createPopup, PopupContext, PopupContextValue} from './indexTsx';
 import {toastNew} from '@components/toast';
+import {dropTooLargeFiles} from '@components/popups/limit';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
 import SendContextMenu, {mountSendMenu} from '@components/chat/sendContextMenu';
 import {createPosterFromMedia, createPosterFromVideo} from '@helpers/createPoster';
@@ -290,7 +291,7 @@ export default function showNewMediaPopup(
     toastNew({langPackKey: 'Ephemeral.SingleAttachment'});
   }
 
-  const files: File[] = dropEmptyFiles(inputFiles.map((inputFile) => {
+  const files: File[] = dropTooLargeFiles(dropEmptyFiles(inputFiles.map((inputFile) => {
     // The {file, editResult} wrapper is the only variant carrying a `file` field; everything else
     // is a plain File. Cross-realm-safe (a Document PiP window's File isn't `instanceof` the main File).
     if(!('file' in inputFile)) {
@@ -299,9 +300,9 @@ export default function showNewMediaPopup(
     const file = normalizeFileMimeType(inputFile.file);
     pendingEditResults.set(file, inputFile.editResult);
     return file;
-  }));
+  })), openAnimationDeferred);
 
-  // * every file given was empty: there is nothing to send
+  // * every file given was empty or too large: there is nothing to send
   if(inputFiles.length && !files.length) {
     return;
   }
@@ -2183,7 +2184,7 @@ export default function showNewMediaPopup(
   }
 
   function addFiles(newFiles: File[]) {
-    newFiles = dropEmptyFiles(newFiles.map(normalizeFileMimeType));
+    newFiles = dropTooLargeFiles(dropEmptyFiles(newFiles.map(normalizeFileMimeType)));
     if(richMessageInsert?.visualOnly) newFiles = newFiles.filter(isVisualRichMessageFile);
 
     if(!canHaveMultipleFiles() && files.length) {

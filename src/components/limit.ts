@@ -24,7 +24,7 @@ export default class LimitLine {
   protected lastProgress: number;
 
   constructor(options: {
-    limitPremium?: number,
+    limitPremium?: number | HTMLElement,
     limitFree?: number | string,
     color?: string,
     progress?: LimitLineProgressElements | true,
@@ -97,7 +97,7 @@ export default class LimitLine {
 
       if(options.color !== undefined) right.style.setProperty('--limit-background', options.color);
       limit.append(right);
-      right.append(i18n('LimitPremium'), '' + options.limitPremium);
+      right.append(i18n('LimitPremium'), typeof(options.limitPremium) === 'number' ? '' + options.limitPremium : options.limitPremium);
     }
 
     limit.append(left, right);

@@ -110,6 +110,7 @@ export type BroadcastEvents = {
   'streamed_message_stoppable': {peerId: PeerId, threadId: number, stoppable: boolean},
   'message_sent': {storageKey: MessagesStorageKey, tempId: number, tempMessage: any, mid: number, message: MyMessage},
   'message_error': {storageKey: MessagesStorageKey, peerId: PeerId, tempId: number, error: ApiError},
+  'file_upload_too_big': {fileSize: number}, // an upload refused for the account's limit (`FILE_TOO_BIG`)
   'message_transcribed': {peerId: PeerId, mid: number, text: string, pending?: boolean},
   'messages_views': {peerId: PeerId, mid: number, views: number}[],
   'messages_reactions': {message: Message.message | Message.messageService, changedResults: ReactionCount[], removedResults: ReactionCount[]}[],

@@ -31,6 +31,7 @@ import ChatRecording from '@components/chat/recording/chatRecording';
 import {ButtonMenuItemOptions, ButtonMenuItemOptionsVerifiable, ButtonMenuSync} from '@components/buttonMenu';
 import emoticonsDropdown, {EmoticonsDropdown} from '@components/emoticonsDropdown';
 import showNewMediaPopup, {getCurrentNewMediaPopup} from '@components/popups/newMedia';
+import {dropTooLargeFiles} from '@components/popups/limit';
 import {toast, toastNew} from '@components/toast';
 import {
   MessageEntity,
@@ -328,6 +329,8 @@ export default class ChatInput {
         return {
           isCurrent,
           authorize: async(files, asFile) => {
+            // * a file above the upload limit holds the whole insert back, as a missing right does
+            if(dropTooLargeFiles(files).length !== files.length) return false;
             const rights = [...new Set(files.map(file => getRichMessageMediaRequiredRight(getFileMimeType(file), file.name, asFile)))];
             const allowed = await Promise.all(rights.map(right => this.chat.canSend(right)));
             if(!isCurrent()) return false;

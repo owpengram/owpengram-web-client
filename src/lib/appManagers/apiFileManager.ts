@@ -43,6 +43,7 @@ import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArra
 import {ActiveAccountNumber} from '@lib/accounts/types';
 import assumeType from '@helpers/assumeType';
 import pause from '@helpers/schedulers/pause';
+import {getUploadPartsLimit, UPLOAD_PART_SIZE} from '@config/limitDefaults';
 
 export type DownloadOptions = {
   dcId: DcId,
@@ -91,7 +92,7 @@ const DO_NOT_UPLOAD_FILES = false;
 const PREPARE_CACHE = false;
 
 const MAX_DOWNLOAD_FILE_PART_SIZE = 1 * 1024 * 1024;
-const MAX_UPLOAD_FILE_PART_SIZE = 512 * 1024;
+const MAX_UPLOAD_FILE_PART_SIZE = UPLOAD_PART_SIZE;
 const MIN_PART_SIZE = 64 * 1024;
 const AVG_PART_SIZE = 512 * 1024;
 const TGS_MAX_DECOMPRESSED_SIZE = 8 * 1024 * 1024;
@@ -200,10 +201,18 @@ export class ApiFileManager extends AppManager {
       this.webFileDcId = config.webfile_dc_id;
     });
 
-    this.rootScope.addEventListener('app_config', (appConfig) => {
-      this.maxUploadParts = this.rootScope.premium ? appConfig.upload_max_fileparts_premium : appConfig.upload_max_fileparts_default;
-      this.maxDownloadParts = appConfig.upload_max_fileparts_premium;
+    // * the account's own limit, read again when its Premium is learnt or changes: the user may come after the
+    // * app config, and a Premium bought or lapsed changes nothing of the config
+    let appConfig: MTAppConfig;
+    const setPartsLimits = () => {
+      this.maxUploadParts = getUploadPartsLimit(appConfig, this.rootScope.premium);
+      this.maxDownloadParts = getUploadPartsLimit(appConfig, true);
+    };
+    this.rootScope.addEventListener('app_config', (_appConfig) => {
+      appConfig = _appConfig;
+      setPartsLimits();
     });
+    this.rootScope.addEventListener('premium_toggle_private', setPartsLimits);
 
     if(PREPARE_CACHE) {
       const perf = performance.now();
@@ -1148,6 +1157,8 @@ export class ApiFileManager extends AppManager {
 
     const deferred = deferredPromise<typeof resultInputFile>();
     if(totalParts > this.maxUploadParts) {
+      // * the tab checks the size before a send; one that slipped past it (a limit changed since) still says why it went
+      this.rootScope.dispatchEvent('file_upload_too_big', {fileSize});
       deferred.reject(makeError('FILE_TOO_BIG'));
       return deferred;
     }

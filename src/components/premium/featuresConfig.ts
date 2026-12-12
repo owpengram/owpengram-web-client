@@ -2,7 +2,7 @@ import {FormatterArguments, LangPackKey} from '@lib/langPack';
 import {Document} from '@layer';
 import {ApiLimitType} from '@appManagers/apiManagerMethods';
 import {AppManagers} from '@lib/managers';
-import formatBytes from '@helpers/formatBytes';
+import formatUploadSizeLimit from '@helpers/files/formatUploadSizeLimit';
 
 export interface PremiumPromoFeature {
   feature: PremiumPromoFeatureType;
@@ -177,8 +177,6 @@ const doubleLimits: PremiumPromoFeature = {
   }]
 };
 
-const formatParts = (parts: number) => formatBytes(parts * 1.024 * 512 * 1024, 0);
-
 // the server lists it among the business features, yet it is also reached by name from the
 // premium promo (`showPremiumPopup`), so both sets carry it
 const folderTags: PremiumPromoFeature = {
@@ -300,12 +298,12 @@ export const PREMIUM_FEATURES: {[type in PremiumPromoFeatureType]?: PremiumPromo
     feature: 'more_upload',
     icon: 'premium_filesize_filled',
     titleLangKey: 'Premium.Boarding.FileSize.Title',
-    _titleLangArgs: (managers) => managers.apiManager.getLimit('uploadFileParts', true).then((parts) => [formatParts(parts)]),
+    _titleLangArgs: (managers) => managers.apiManager.getLimit('uploadFileParts', true).then((parts) => [formatUploadSizeLimit(parts)]),
     subtitleLangKey: 'Premium.Boarding.FileSize.Info',
     _subtitleLangArgs: (managers) => Promise.all(
       [false, true].map(async(isPremium) => {
         const parts = await managers.apiManager.getLimit('uploadFileParts', isPremium);
-        return formatParts(parts);
+        return formatUploadSizeLimit(parts);
       })
     )
   },

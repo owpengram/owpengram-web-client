@@ -38,4 +38,17 @@ const LIMIT_DEFAULTS = {
   saved_dialogs_pinned_limit_premium: 100
 } satisfies {[key in keyof MTAppConfig]?: number};
 
+/**
+ * A part of an upload at its largest. An account may upload a file of so many of them
+ * (`upload_max_fileparts_default` / `_premium`): past that the upload is refused (`FILE_TOO_BIG`).
+ */
+export const UPLOAD_PART_SIZE = 512 * 1024;
+
+/** How many parts a file of this account may have: the app config's, or the default without one */
+export function getUploadPartsLimit(appConfig: MTAppConfig | undefined, isPremium: boolean): number {
+  return isPremium ?
+    appConfig?.upload_max_fileparts_premium ?? LIMIT_DEFAULTS.upload_max_fileparts_premium :
+    appConfig?.upload_max_fileparts_default ?? LIMIT_DEFAULTS.upload_max_fileparts_default;
+}
+
 export default LIMIT_DEFAULTS;

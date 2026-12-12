@@ -1,8 +1,6 @@
 import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
 import getFileMimeType from '@helpers/files/getFileMimeType';
-import apiManagerProxy from '@lib/apiManagerProxy';
-import rootScope from '@lib/rootScope';
-import LIMIT_DEFAULTS from '@config/limitDefaults';
+import getMaxUploadSize from '@helpers/files/getMaxUploadSize';
 
 export type MovVideoInfo = {
   width: number,
@@ -11,22 +9,10 @@ export type MovVideoInfo = {
 };
 
 // remuxing is I/O-bound, so even a huge H.264 file converts in moments — the
-// cap is the user's upload limit (2GB, 4GB with premium), not the conversion.
+// cap is the account's upload limit (the server's, Premium's when it has it), not the conversion.
 // An actual transcode (non-H.264 source) runs at roughly realtime though, so
 // there the media-editor cap stays and bigger files fall back to documents.
 const MAX_TRANSCODABLE_SIZE = MAX_EDITABLE_VIDEO_SIZE;
-
-const UPLOAD_PART_SIZE = 512 * 1024;
-
-function getMaxUploadSize() {
-  const appConfig = apiManagerProxy.getAppConfig();
-  // * until the app config arrives, the parts every account may upload
-  const fallback = LIMIT_DEFAULTS.upload_max_fileparts_default;
-  const parts = appConfig instanceof Promise ?
-    fallback :
-    (rootScope.premium ? appConfig.upload_max_fileparts_premium : appConfig.upload_max_fileparts_default) ?? fallback;
-  return parts * UPLOAD_PART_SIZE;
-}
 
 // 'in-memory' fastStart holds the media twice at finalization (the muxer's
 // buffers + the target buffer); above this size the moov goes to the end of

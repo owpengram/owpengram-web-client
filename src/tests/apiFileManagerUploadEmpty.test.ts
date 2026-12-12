@@ -31,3 +31,20 @@ describe('ApiFileManager.upload', () => {
     expect(result).toMatchObject({resolved: {_: 'inputFile', parts: 1}});
   });
 });
+
+/*
+ * A file above the account's limit is refused at once (`FILE_TOO_BIG`), and the tab is told: the message being sent
+ * goes with it, and the limit box says why instead of the message only vanishing.
+ */
+describe('ApiFileManager.upload above the limit', () => {
+  it('refuses it and tells the tab its size', async() => {
+    const {manager, dispatchEvent} = makeUploadFileManager();
+    (manager as any).maxUploadParts = 512;
+    const file = new File([], 'large.bin');
+    Object.defineProperty(file, 'size', {value: 256 * 1024 * 1024 + 1});
+
+    const result = await settled(manager.upload({file}));
+    expect(result).toMatchObject({rejected: {type: 'FILE_TOO_BIG'}});
+    expect(dispatchEvent).toHaveBeenCalledWith('file_upload_too_big', {fileSize: 256 * 1024 * 1024 + 1});
+  });
+});

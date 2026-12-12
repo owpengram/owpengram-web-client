@@ -16,6 +16,7 @@ import rootScope from '@lib/rootScope';
 import Chat, {ChatSearchKeys} from '@components/chat/chat';
 import {ChatType} from '@components/chat/chatType';
 import showNewMediaPopup, {canSendNewMedia, getCurrentNewMediaPopup} from '@components/popups/newMedia';
+import showLimitPopup from '@components/popups/limit';
 import MarkupTooltip from '@components/chat/markupTooltip';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import SetTransition from '@components/singleTransition';
@@ -620,6 +621,18 @@ export class AppImManager extends EventListenerBase<{
           }
         });
       }
+    });
+
+    // * an upload the size check before the send let through, refused for the limit: the message it was for is gone,
+    // * so the limit box says why — once for the files of one send, which are refused one after another
+    let isFileTooBigShown = false;
+    rootScope.addEventListener('file_upload_too_big', ({fileSize}) => {
+      if(isFileTooBigShown) return;
+      isFileTooBigShown = true;
+      const onClose = () => {
+        isFileTooBigShown = false;
+      };
+      showLimitPopup('uploadFileParts', undefined, {fileSize, onClose}).catch(onClose);
     });
 
     rootScope.addEventListener('ephemeral_send_error', ({retryId}) => {

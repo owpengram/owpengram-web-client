@@ -107,6 +107,23 @@ defineStories('Composer & bots', [
     }
   },
   {
+    // a file above the upload limit is left out of what is sent too, and the limit box over the rest says why
+    id: 'newMedia/tooLarge',
+    fixtureOnly: true,
+    title: 'Attach media with a file too large to send',
+    // * the limit box says the limits the size was checked against: tdesktop's, as the sandbox's app config has none
+    managers: {
+      apiManager: {getLimit: (_type: string, isPremium?: boolean) => isPremium ? 8000 : 4000}
+    },
+    open: async(ctx) => {
+      const {default: showNewMediaPopup} = await import('@components/popups/newMedia');
+      const tooLarge = new File([], 'sandbox-large.bin', {type: 'application/octet-stream'});
+      // * above even Premium's limit of the sandbox's app config (tdesktop's 8000 parts), without holding the bytes
+      Object.defineProperty(tooLarge, 'size', {value: 5 * 1024 ** 3});
+      showNewMediaPopup(ctx.chat(), [await loadSandboxPhoto('sandbox-photo.jpg'), tooLarge], 'media');
+    }
+  },
+  {
     id: 'newMedia/video',
     fixtureOnly: true,
     title: 'Attach video',
