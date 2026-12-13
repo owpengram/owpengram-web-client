@@ -551,6 +551,8 @@ const lang = {
   'Link.Taken': 'Link is already taken',
   'Link.Invalid': 'Link is invalid',
   'Link.NotSupported': 'This link is not supported on Telegram Web.',
+  // an owpg://<host>/… link of a server the client is not connected to (desktop's lng_owpengram_owpg_other_server)
+  'OwpgLink.OtherServer': 'This link belongs to a server you\'re not connected to: %s',
   'LiteMode.Key.chat.Title': 'Chat Animations',
   'LiteMode.Key.chat_background.Title': 'Wallpaper rotation',
   'LiteMode.Key.chat_spoilers.Title': 'Animated spoiler effect',

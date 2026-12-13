@@ -3,6 +3,7 @@ import {PHONE_NUMBER_REG_EXP} from '.';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {normalizeUrlProtocol} from '@lib/richTextProcessor/matchUrlProtocol';
 import matchTelegramUrlHost, {matchUrlHost, TELESCOPE_LINK_HOST} from '@lib/richTextProcessor/matchTelegramUrlHost';
+import {isOwpgUrl} from '@helpers/owpengramLink';
 
 /** The links that ask to connect through a proxy: a browser cannot, so no handler opens them */
 export const PROXY_LINK_TYPES = ['proxy', 'socks'] as const;
@@ -150,6 +151,13 @@ export default function wrapUrl(url: string, safe?: boolean) {
     // * a tg:// link no handler here knows is the server's to explain (`help.getDeepLinkInfo`); an
     // * `iv` link refused above stays a plain one
     onclick = tgMatch && onclick && hasAnchorHandler('unknownDeepLink') ? 'unknownDeepLink' : undefined;
+  }
+
+  // * an owpg:// link nothing above took - another server's, or a path of this one no handler reads - is
+  // * never a browser's to open: its handler says which, looking again at the click, for a link drawn
+  // * before this server's link host was known
+  if(!onclick && parsedUrl && isOwpgUrl(parsedUrl) && hasAnchorHandler('owpgLink')) {
+    onclick = 'owpgLink';
   }
 
   out.onclick = onclick;

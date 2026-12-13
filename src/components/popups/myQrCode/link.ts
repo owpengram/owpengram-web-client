@@ -1,4 +1,5 @@
 import type {PrivacyRule} from '@layer';
+import {getServerLink} from '@helpers/owpengramLink';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import toHHMMSS from '@helpers/string/toHHMMSS';
@@ -18,7 +19,7 @@ export const EXPIRY_CUTOFF_SECONDS = 3;
 const decidingType = (rules: PrivacyRule[]) => getPrivacyRulesDetails(rules).type;
 
 /**
- * Whether `t.me/+<phone>` reaches us, as `QrShareServer.isPhonePublic` decides: a number shown to everybody or to
+ * Whether the `+<phone>` link reaches us, as `QrShareServer.isPhonePublic` decides: a number shown to everybody or to
  * contacts does; a hidden one does while finding us by it is open to everybody (or left unset). Rules that have not
  * loaded say no.
  */
@@ -43,7 +44,7 @@ export function chooseOwnLink(options: {
 }
 
 export function buildPhoneUrl(phone: string) {
-  return `https://t.me/+${phone}`;
+  return getServerLink('+' + phone);
 }
 
 /** What is written under the code of a username or a phone link, in the card's capitals */

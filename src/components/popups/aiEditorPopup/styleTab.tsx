@@ -1,4 +1,5 @@
 import fieldSectionStyles from '@/scss/modulePartials/fieldSectionCaption.module.scss';
+import {getServerLink} from '@helpers/owpengramLink';
 import {IconTsx} from '@components/iconTsx';
 import Scrollable from '@components/scrollable2';
 import {Skeleton} from '@components/skeleton';
@@ -446,7 +447,7 @@ const useShareTone = ({tone}: UseShareToneArgs) => {
 
         if(preparedPaymentResult === PaidMessagesInterceptor.PaymentRejectedSymbol) throw new Error();
 
-        const link = 'https://t.me/addstyle/' + tone.slug;
+        const link = getServerLink('addstyle/' + tone.slug);
         managers.appMessagesManager.sendText({
           peerId: peer.peerId,
           threadId: peer.threadId,

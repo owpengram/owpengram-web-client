@@ -109,7 +109,8 @@ export class InviteLink {
 
   public setUrl(url: string) {
     let s = url;
-    if(s.includes('//')) {
+    // * an owpg:// link keeps its scheme: without it, it would read as a web page's
+    if(s.includes('//') && !/^owpg:/i.test(s)) {
       s = url.split('//').slice(1).join('//');
     }
 

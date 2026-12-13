@@ -7,6 +7,7 @@ import rootScope from '@lib/rootScope';
 import {UserAuth} from '@appManagers/constants';
 import {MTMessage} from '@lib/mtproto/networker';
 import LIMIT_DEFAULTS from '@config/limitDefaults';
+import {applyServerConfigLinkHost} from '@helpers/owpengramLink';
 
 type HashResult = {
   hash: number,
@@ -319,6 +320,8 @@ export default abstract class ApiManagerMethods extends AppManager {
       params: {},
       processResult: (config) => {
         this.config = config;
+        // * the worker's own copy of the server's link host, for the links it builds (a story's)
+        applyServerConfigLinkHost(config);
         this.rootScope.dispatchEvent('config', config);
         return config;
       },

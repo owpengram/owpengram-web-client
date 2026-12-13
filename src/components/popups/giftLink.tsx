@@ -1,4 +1,5 @@
 import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {getServerLink} from '@helpers/owpengramLink';
 import {PaymentsCheckedGiftCode} from '@layer';
 import renderImageFromUrl from '@helpers/dom/renderImageFromUrl';
 import {LangPackKey, i18n} from '@lib/langPack';
@@ -58,7 +59,7 @@ export async function applyGiftCode(slug: string, button: HTMLElement, hide: () 
           anchorCallback(() => {
             simulateClickEvent(button.element);
             hide();
-            shareGiftLink('https://t.me/giftcode/' + slug);
+            shareGiftLink(getServerLink('giftcode/' + slug));
           })
         ],
         button
@@ -112,7 +113,7 @@ export default async function showGiftLinkPopup(
 
   const isUsed = !!giftCode.used_date;
   const titleLangKey: LangPackKey = isUsed ? 'BoostingUsedGiftLink' : 'BoostingGiftLink';
-  const url = isInChat && !isUsed ? '' : 'https://t.me/giftcode/' + slug;
+  const url = isInChat && !isUsed ? '' : getServerLink('giftcode/' + slug);
   const canUseLink = !isInChat && !isUsed;
 
   createPopup(() => {

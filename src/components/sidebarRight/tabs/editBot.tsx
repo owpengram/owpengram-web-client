@@ -7,6 +7,7 @@ import {
   Show
 } from 'solid-js';
 import {Portal} from 'solid-js/web';
+import {getServerLink} from '@helpers/owpengramLink';
 import getPeerEditableUsername
 from '@appManagers/utils/peers/getPeerEditableUsername';
 import AvatarEdit, {AvatarEditPayload} from '@components/avatarEdit';
@@ -287,7 +288,8 @@ function BotFatherButton(props: {
   icon: Icon,
   text: LangPackKey
 }) {
-  const url = 't.me/botfather?start=' + props.username +
+  // * the BotFather of the server the bot is on
+  const url = getServerLink('botfather?start=' + props.username) +
     (props.suffix ? '-' + props.suffix : '');
   const wrapped = wrapUrl(url);
 

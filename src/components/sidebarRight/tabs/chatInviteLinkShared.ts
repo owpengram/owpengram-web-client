@@ -1,4 +1,5 @@
 import tsNow from '@helpers/tsNow';
+import {getServerLink} from '@helpers/owpengramLink';
 import lastItem from '@helpers/array/lastItem';
 import {ChatInviteImporter, ExportedChatInvite, MessagesExportedChatInvites} from '@layer';
 import {AppManagers} from '@lib/managers';
@@ -55,7 +56,7 @@ export class ChatInviteLink extends InviteLink {
   public setChatInvite(chatInvite: ChatInvite | string) {
     const isUsername = typeof(chatInvite) === 'string';
     const username = typeof(chatInvite) === 'string' ? chatInvite : undefined;
-    this.setUrl(isUsername ? 't.me/' + username : chatInvite.link);
+    this.setUrl(isUsername ? getServerLink(username) : chatInvite.link);
 
     if(this.subtitle) {
       if(!isUsername && chatInvite?.usage) {

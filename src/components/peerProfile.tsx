@@ -1,4 +1,5 @@
 import {batch, children, createContext, createEffect, createMemo, createResource, createSignal, For, JSX, on, onCleanup, Show, untrack, useContext} from 'solid-js';
+import {getServerLink, getServerLinkLabel} from '@helpers/owpengramLink';
 import {render} from 'solid-js/web';
 import Badge from '@components/badge';
 import Section from '@components/section';
@@ -1119,44 +1120,43 @@ PeerProfile.Link = () => {
   const context = useContext(PeerProfileContext);
   const {i18n, I18n, toast, showMyQrCodePopup} = useHotReloadGuard();
 
-  // `username` only where the link is the bare username one — a topic's link is not
-  const toFill = createMemo<Partial<{url: string, username: string, also: JSX.Element}>>(() => {
+  // `username` only where the link is the bare username one — a topic's link is not;
+  // `url` is the link as shown, `link` as it is copied
+  const toFill = createMemo<Partial<{url: string, link: string, username: string, also: JSX.Element}>>(() => {
     if(context.peerId.isUser()) {
       return;
     }
 
     const usernames = getPeerActiveUsernames(context.peer as Chat.channel);
     if(context.isTopic) {
-      let url = 't.me/';
       const threadId = getServerMessageId(context.threadId);
       const username = usernames[0];
-      if(username) {
-        url += `${username}/${threadId}`;
-      } else {
-        url += `c/${context.peerId.toChatId()}/${threadId}`;
-      }
-
-      return {url};
+      const path = username ? `${username}/${threadId}` : `c/${context.peerId.toChatId()}/${threadId}`;
+      return {url: getServerLinkLabel(path), link: getServerLink(path)};
     }
 
     if(usernames.length) {
       return {
-        url: 't.me/' + usernames[0],
+        url: getServerLinkLabel(usernames[0]),
+        link: getServerLink(usernames[0]),
         username: usernames[0],
         also: getUsernamesAlso(context.peerId, context.peer as Chat.channel, usernames)
       };
     }
 
+    // * the server's own invite link, on its own host (an OwpenGram server's is not on t.me): as it came, shown
+    // * without the scheme
     const exportedInvite = (context.fullPeer as ChatFull.channelFull)?.exported_invite;
     if(exportedInvite?._ === 'chatInviteExported') {
       return {
-        url: exportedInvite.link.slice(exportedInvite.link.indexOf('t.me/'))
+        url: exportedInvite.link.replace(/^https?:\/\//i, ''),
+        link: exportedInvite.link
       };
     }
   });
 
   const copyLink = () => {
-    const url = 'https://' + toFill().url;
+    const url = toFill().link;
     copyTextToClipboard(url);
     // Promise.resolve(appProfileManager.getChatFull(this.peerId.toChatId())).then((chatFull) => {
     // copyTextToClipboard(chatFull.exported_invite.link);

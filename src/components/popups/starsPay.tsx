@@ -1,4 +1,5 @@
 import PopupElement, {createPopup} from '@components/popups/indexTsx';
+import {getServerLink} from '@helpers/owpengramLink';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {formatFullSentTime} from '@helpers/date';
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
@@ -353,7 +354,7 @@ export default function showStarsPayPopup(options: StarsPayOptions): StarsPayHan
         const mid = transaction.giveaway_post_id || transaction.msg_id;
         if(!peerId || !mid) return;
         const serverMsgId = getServerMessageId(mid);
-        return peerId.isUser() ? undefined : `https://t.me/c/${peerId.toChatId()}/${serverMsgId}`;
+        return peerId.isUser() ? undefined : getServerLink(`c/${peerId.toChatId()}/${serverMsgId}`);
       })()
     ]);
 

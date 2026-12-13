@@ -1,4 +1,5 @@
 import {createEffect, createSignal, For, JSX, createMemo, onCleanup, untrack, createReaction, Show, Switch, Match} from 'solid-js';
+import {getServerLink} from '@helpers/owpengramLink';
 import {getOverlayRoot} from '@helpers/appWindow';
 import {Document, MessageMedia, Photo, StoryItem} from '@layer';
 import wrapStoryGridItem from '@components/stories/gridItem';
@@ -365,7 +366,7 @@ function StoriesAlbums(props: {
               text: 'CopyLink',
               onClick: async() => {
                 const username = await rootScope.managers.appPeersManager.getPeerUsername(props.peerId);
-                copyTextToClipboard(`https://t.me/${username}/a/${id}`);
+                copyTextToClipboard(getServerLink(`${username}/a/${id}`));
                 toastNew({langPackKey: 'LinkCopied'});
               },
               verify: async() => {

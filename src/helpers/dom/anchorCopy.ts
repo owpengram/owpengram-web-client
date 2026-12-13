@@ -1,6 +1,7 @@
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
-import {copyTmeLink, copyUsername, T_ME} from '@helpers/copyContact';
+import {copyTmeLink, copyUsername} from '@helpers/copyContact';
+import {getServerLink} from '@helpers/owpengramLink';
 
 export default function anchorCopy(options: Partial<{
   // href: string,
@@ -11,17 +12,17 @@ export default function anchorCopy(options: Partial<{
 }> = {}) {
   const anchor = document.createElement('a');
   anchor.classList.add('anchor-copy');
-  // * a t.me link or an @username reads left to right in any language
+  // * a link or an @username reads left to right in any language
   anchor.dir = 'ltr';
 
   let copy: () => void;
   if(options.mePath) {
-    anchor.href = anchor.innerText = T_ME + options.mePath;
+    anchor.href = anchor.innerText = getServerLink(options.mePath);
     copy = () => copyTmeLink(options.mePath);
   }
 
   if(options.username) {
-    anchor.href = T_ME + options.username;
+    anchor.href = getServerLink(options.username);
     anchor.innerText = '@' + options.username;
     copy = () => copyUsername(options.username);
   }

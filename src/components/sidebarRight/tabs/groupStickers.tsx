@@ -24,7 +24,8 @@ const SEARCH_DEBOUNCE = 300;
 const STICKERS_BOT_USERNAME = 'stickers';
 
 /**
- * Accepts what a user is likely to paste: a full `t.me/addstickers/name` link,
+ * Accepts what a user is likely to paste: a full `t.me/addstickers/name` link (or a server's
+ * `owpg://<host>/addstickers/name`),
  * a bare short name or a `@name`.
  */
 export function extractStickerSetShortName(value: string) {

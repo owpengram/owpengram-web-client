@@ -1,4 +1,5 @@
 import {createMemo, createResource, createSignal, For, JSX, Show} from 'solid-js';
+import {getServerLink, getServerLinkLabel} from '@helpers/owpengramLink';
 import confirmationPopup from '@components/confirmationPopup';
 import InputField from '@components/inputField';
 import MediaHeader from '@components/mediaHeader';
@@ -304,8 +305,8 @@ function createSimpleLinksCaption(managers: AppManagers) {
   ), () => false) : false);
 
   const makeLink = (path: string) => {
-    const a = anchorCallback(() => copyLink('https://t.me/' + path));
-    a.textContent = 't.me/' + path;
+    const a = anchorCallback(() => copyLink(getServerLink(path)));
+    a.textContent = getServerLinkLabel(path);
     a.dir = 'ltr';
     return a;
   };

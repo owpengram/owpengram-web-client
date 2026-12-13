@@ -1,4 +1,5 @@
 import {T_ME_PREFIXES} from '@appManagers/constants';
+import {isServerLinkUrl} from '@helpers/owpengramLink';
 
 const TELEGRAM_LINK_HOSTS = ['t.me', 'telegram.me'];
 export const TELESCOPE_LINK_HOST = 'telesco.pe';
@@ -39,6 +40,12 @@ export function matchUrlHost(url: URL, hosts: string[]) {
  * tests `match?.prefix` instead of `match` treats every non-subdomain link as external.
  */
 export default function matchTelegramUrlHost(url: URL): {prefix?: string} | undefined {
+  // * an OwpenGram server's own links, `owpg://<link host>/…` and `https://<link host>/…`, are its
+  // * t.me ones: the same paths, read by the same handlers (the exact host only, never a subdomain)
+  if(isServerLinkUrl(url)) {
+    return {prefix: undefined};
+  }
+
   const match = matchUrlHost(url, TELEGRAM_LINK_HOSTS);
   if(!match) {
     return;

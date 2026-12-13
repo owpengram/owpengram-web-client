@@ -177,6 +177,7 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import showDatePickerPopup from '@components/popups/datePicker';
 import noop from '@helpers/noop';
 import {registerHotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
+import {applyServerConfigLinkHost} from '@helpers/owpengramLink';
 
 export type ChatSavedPosition = {
   /**
@@ -1593,12 +1594,17 @@ export class AppImManager extends EventListenerBase<{
   private handleAutologinDomains() {
     let appConfig: MTAppConfig, config: Config.config;
     rootScope.addEventListener('app_config', (_appConfig) => appConfig = _appConfig);
-    rootScope.addEventListener('config', (_config) => config = _config);
+    // * the config also names the server's link host, for the links the page builds (@helpers/owpengramLink)
+    const onConfig = (_config: Config.config) => {
+      config = _config;
+      applyServerConfigLinkHost(_config);
+    };
+    rootScope.addEventListener('config', onConfig);
     // * the autologin token and the domains are the account's own
     const loadConfigs = () => {
       appConfig = config = undefined;
       this.managers.apiManager.getAppConfig().then((_appConfig) => appConfig = _appConfig);
-      this.managers.apiManager.getConfig().then((_config) => config = _config);
+      this.managers.apiManager.getConfig().then(onConfig);
     };
     loadConfigs();
     rootScope.addEventListener('account_switched', loadConfigs);

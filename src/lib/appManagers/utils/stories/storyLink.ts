@@ -1,8 +1,9 @@
 import type {Chat, StoryItem, User} from '@layer';
+import {getServerLink} from '@helpers/owpengramLink';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 
 export function makeStoryLink(username: string, storyId: number) {
-  return `https://t.me/${username}/s/${storyId}`;
+  return getServerLink(`${username}/s/${storyId}`);
 }
 
 /**

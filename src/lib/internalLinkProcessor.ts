@@ -10,7 +10,8 @@ import {MOUNT_CLASS_TO} from '@config/debug';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import {CONFERENCE_CALL_SLUG_REGEXP} from '@lib/calls/constants';
 import addAnchorListener, {listenForMaskedAnchorAuxClicks} from '@helpers/addAnchorListener';
-import {PROXY_LINK_TYPES} from '@lib/richTextProcessor/wrapUrl';
+import wrapUrl, {PROXY_LINK_TYPES} from '@lib/richTextProcessor/wrapUrl';
+import {isServerLinkUrl} from '@helpers/owpengramLink';
 import assumeType from '@helpers/assumeType';
 import findUpAttribute from '@helpers/dom/findUpAttribute';
 import findUpClassName from '@helpers/dom/findUpClassName';
@@ -139,6 +140,14 @@ export class InternalLinkProcessor {
       noPathnameParams: true,
       noUriParams: true,
       callback: ({element}) => this.processUnknownDeepLink(element)
+    });
+
+    // an owpg:// link wrapUrl found no handler for (see `processOwpgLink`)
+    addAnchorListener<{}>({
+      name: 'owpgLink',
+      noPathnameParams: true,
+      noUriParams: true,
+      callback: ({element, event}) => this.processOwpgLink(element, event)
     });
 
     // * a proxy to connect to (t.me/proxy?…, t.me/socks?…, tg://proxy?…, tg://socks?…): a browser cannot
@@ -2062,6 +2071,31 @@ export class InternalLinkProcessor {
     }
 
     this.showOpenUrlAlert(element);
+  };
+
+  /**
+   * An `owpg://<host>/<path>` link that had no handler when it was drawn. On this server's link host it
+   * is that server's t.me link (wrapUrl reads it so once the host is known - the link may have been
+   * drawn before help.getConfig answered), or a path no handler reads; any other host is a server this
+   * client is not connected to (the desktop client's `lng_owpengram_owpg_other_server`).
+   */
+  public processOwpgLink = (element: HTMLAnchorElement, event?: Event) => {
+    const {onclick} = wrapUrl(element.href);
+    if(onclick && onclick !== 'owpgLink') {
+      return (window as any)[onclick](element, event);
+    }
+
+    let url: URL;
+    try {
+      url = new URL(element.href);
+    } catch(err) {}
+
+    if(!url || isServerLinkUrl(url)) {
+      showUnsupportedLinkToast();
+      return;
+    }
+
+    toastNew({langPackKey: 'OwpgLink.OtherServer', langPackArguments: [url.host]});
   };
 
   public processInstantViewLink = (link: InternalLink.InternalLinkInstantView) => {

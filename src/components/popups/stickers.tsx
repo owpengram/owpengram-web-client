@@ -1,4 +1,5 @@
 import type {AppStickersManager} from '@appManagers/appStickersManager';
+import {getServerLink} from '@helpers/owpengramLink';
 import type ChatInput from '@components/chat/input';
 import PopupElement, {createPopup, PopupContext} from '@components/popups/indexTsx';
 import wrapSticker from '@components/wrappers/sticker';
@@ -279,7 +280,7 @@ export default function showStickersPopup(
         icon: 'copy',
         text: 'CopyLink',
         onClick: () => {
-          const prefix = `https://t.me/${isEmojis ? 'addemoji' : 'addstickers'}/`;
+          const prefix = getServerLink(`${isEmojis ? 'addemoji' : 'addstickers'}/`);
           const text = rawSets.map((set) => prefix + set.set.short_name).join('\n');
           copyTextToClipboard(text);
         }
