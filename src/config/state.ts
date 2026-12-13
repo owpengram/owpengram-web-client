@@ -344,11 +344,14 @@ export const DEFAULT_THEME: Theme = {
       settings: {
         _: 'wallPaperSettings',
         pFlags: {},
-        intensity: 50,
-        background_color: 0xdbddbb,
-        second_background_color: 0x6ba587,
-        third_background_color: 0xd5d88d,
-        fourth_background_color: 0x88b884
+        // OwpenGram "Daylight grid": the bundled pattern.svg is the grid of owpengram.org's hero,
+        // the same document and colours as the server gallery's light default
+        // (brand/wallpapers, slug owpg-grid)
+        intensity: 45,
+        background_color: 0xa9cdfa,
+        second_background_color: 0xcfe3ff,
+        third_background_color: 0xe8f1ff,
+        fourth_background_color: 0x8fbaf5
       }
     }
   }, {
@@ -371,23 +374,25 @@ export const DEFAULT_THEME: Theme = {
       settings: {
         _: 'wallPaperSettings',
         pFlags: {},
-        intensity: -50,
-        background_color: 0xfec496,
-        second_background_color: 0xdd6cb9,
-        third_background_color: 0x962fbf,
-        fourth_background_color: 0x4f5bd5
+        // OwpenGram "Night grid": the site's blues glowing through the grid on black, the server
+        // gallery's dark default
+        intensity: -55,
+        background_color: 0x1e40af,
+        second_background_color: 0x2563eb,
+        third_background_color: 0x7db4ff,
+        fourth_background_color: 0x5b9dff
       }
     }
   }, {
     _: 'themeSettings',
     pFlags: {},
     base_theme: {_: 'baseThemeTinted'},
-    // accent + wallpaper aligned with iOS Dark Blue ("nightAccent"). See submodules/Telegram-iOS/
-    // submodules/TelegramPresentationData/Sources/DefaultDarkTintedPresentationTheme.swift —
-    // the home wallpaper is the `.blue` baseColor variant from `colorWallpaper` (line 13-14):
-    //   case .blue: return (.variant7, 40, [0x1e3557, 0x182036, 0x1c4352, 0x16263a])
+    // accent aligned with iOS Dark Blue ("nightAccent"), see submodules/Telegram-iOS/
+    // submodules/TelegramPresentationData/Sources/DefaultDarkTintedPresentationTheme.swift.
     // accent + bubble gradient come from the blue base-color preset so factory state matches what
     // the accent picker offers as its first swatch (the "default" swatch is hidden on tinted).
+    // The wallpaper is OwpenGram's: the grid over the navy of owpengram.org's hero, its glow in the
+    // upper right (tinted draws the gradient in full and the pattern light over it).
     accent_color: TINTED_DEFAULT_PRESET.accent_color,
     message_colors: TINTED_DEFAULT_PRESET.message_colors,
     wallpaper: {
@@ -408,10 +413,10 @@ export const DEFAULT_THEME: Theme = {
         // expects the dark-pattern sign convention: dark wallpapers carry negative intensity, abs
         // value used as the pattern overlay opacity. So we flip iOS' 40 to -40.
         intensity: -40,
-        background_color: 0x1e3557,
-        second_background_color: 0x182036,
-        third_background_color: 0x1c4352,
-        fourth_background_color: 0x16263a
+        background_color: 0x13254a,
+        second_background_color: 0x0b1220,
+        third_background_color: 0x101c38,
+        fourth_background_color: 0x1f3d75
       }
     }
   }, {
@@ -433,11 +438,12 @@ export const DEFAULT_THEME: Theme = {
       settings: {
         _: 'wallPaperSettings',
         pFlags: {},
+        // OwpenGram "Graph paper": the grid on near-white, as in the server gallery
         intensity: 50,
-        background_color: 0xb1e0fa,
-        second_background_color: 0x82b0d8,
-        third_background_color: 0xa0d8e8,
-        fourth_background_color: 0xe5f0f8
+        background_color: 0xd9e6f5,
+        second_background_color: 0xf4f7fb,
+        third_background_color: 0xfbfdff,
+        fourth_background_color: 0xe2ebf6
       }
     }
   }],
@@ -451,10 +457,10 @@ export const DEFAULT_THEME: Theme = {
 // Stored on every settings entry so that switching the active base theme keeps highlights coherent
 // (mirrors how iOS persists a per-base TelegramThemeSettings array).
 const DEFAULT_HIGHLIGHTING_COLORS: {[base in BaseTheme['_']]?: string} = {
-  baseThemeClassic: 'hsla(86.4, 43.846153%, 45.117647%, .4)',
-  baseThemeNight: 'hsla(299.142857, 44.166666%, 37.470588%, .4)',
-  baseThemeTinted: 'hsla(258.461538, 50%, 65.490196%, .4)',
-  baseThemeDay: 'hsla(210, 67.741935%, 50.588235%, .4)'
+  baseThemeClassic: 'hsla(215.076923, 93%, 55.441176%, .4)',
+  baseThemeNight: 'hsla(219.512195, 86.650485%, 38.745098%, .4)',
+  baseThemeTinted: 'hsla(217.6, 90%, 67%, .4)',
+  baseThemeDay: 'hsla(212, 65%, 61.558824%, .4)'
 };
 
 const makeDefaultAppTheme = (name: AppTheme['name']): AppTheme => {
