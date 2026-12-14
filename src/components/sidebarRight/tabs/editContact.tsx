@@ -14,7 +14,7 @@ import toggleDisability from '@helpers/dom/toggleDisability';
 import {renderComponent} from '@helpers/solid/renderComponent';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 import Section from '@components/section';
 import {wrapSolidComponent} from '@helpers/solid/wrapSolidComponent';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -35,10 +35,13 @@ const EditContact: Component = () => {
   promiseCollector.collect((async() => {
     const userId = peerId.toUserId();
     tab.container.classList.add('edit-peer-container', 'edit-contact-container');
-    const [isContact, privacy] = await Promise.all([
+    const [isContact, privacy, appConfig] = await Promise.all([
       tab.managers.appUsersManager.isContact(userId),
-      tab.managers.appPrivacyManager.getPrivacy('inputPrivacyKeyPhoneNumber')
+      tab.managers.appPrivacyManager.getPrivacy('inputPrivacyKeyPhoneNumber'),
+      tab.managers.apiManager.getAppConfig()
     ]);
+    // * a server that identifies people by email has no numbers to show or share
+    const byEmail = isEmailIdentityServer(appConfig);
     const isNew = !isContact;
     tab.title.replaceChildren(i18n(isNew ? 'AddContactTitle' : 'Edit'));
 
@@ -273,9 +276,8 @@ const EditContact: Component = () => {
           });
         } else {
           const user = await tab.managers.appUsersManager.getUser(userId);
-          // * an email-signup server's stand-in number means nothing to people: no phone row
-          const standIn = isEmailSignupStandInPhone(await tab.managers.apiManager.getAppConfig(), user.phone);
-          if(!standIn) renderComponent({
+          // * an email server's numbers (stand-ins, or none at all) mean nothing to people: no phone row
+          if(!byEmail) renderComponent({
             element: rowsContainer,
             Component: () => (
               <Row>
@@ -325,6 +327,7 @@ const EditContact: Component = () => {
         </Section>
       ), tab.middlewareHelper.get()));
     } else if(
+      !byEmail &&
       privacy.some((privacyRule) => privacyRule._ === 'privacyValueDisallowAll') &&
       !privacy.some((privacyRule) => privacyRule._ === 'privacyValueAllowUsers' && privacyRule.users.includes(userId))
     ) {

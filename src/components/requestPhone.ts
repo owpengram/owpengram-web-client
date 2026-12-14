@@ -2,6 +2,8 @@ import type {AppManagers} from '@lib/managers';
 import confirmationPopup from '@components/confirmationPopup';
 import rootScope from '@lib/rootScope';
 import {i18n} from '@lib/langPack';
+import wrapPeerTitle from '@components/wrappers/peerTitle';
+import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 /**
  * Asks the user whether to share their phone number with a chat (a bot's keyboard, a mini app) and, if they agree,
@@ -19,16 +21,30 @@ export default async function requestPhone({managers, unblockBot, ...options}: {
 }) {
   // * the user of the account that asked, even if the tab shows another one by the time they answer
   const contactPeerId = rootScope.myId;
-  const isBlocked = unblockBot && await managers.appProfileManager.isUserBlocked(options.peerId.toUserId());
+  const [isBlocked, appConfig] = await Promise.all([
+    unblockBot && managers.appProfileManager.isUserBlocked(options.peerId.toUserId()),
+    managers.apiManager.getAppConfig()
+  ]);
 
+  // * on a server that identifies people by email the server turns the stand-in number into the email,
+  // * so the question names the email (release/EMAIL_IDENTITY_CONTRACT.md)
+  const isEmail = isEmailIdentityServer(appConfig);
   let description: DocumentFragment;
-  if(isBlocked) {
+  if(isEmail) {
+    description = document.createDocumentFragment();
+    description.append(
+      i18n('EmailIdentity.ShareWithPeer', [appConfig.owpengram_account_email || '', await wrapPeerTitle({peerId: options.peerId})]),
+      '\n\n',
+      i18n('EmailIdentity.ShareBotWarning')
+    );
+    if(isBlocked) description.append('\n\n', i18n('AreYouSureShareMyContactInfoBotUnblock'));
+  } else if(isBlocked) {
     description = document.createDocumentFragment();
     description.append(i18n('AreYouSureShareMyContactInfoBot'), '\n\n', i18n('AreYouSureShareMyContactInfoBotUnblock'));
   }
 
   await confirmationPopup({
-    titleLangKey: 'ShareYouPhoneNumberTitle',
+    titleLangKey: isEmail ? 'EmailIdentity.ShareTitle' : 'ShareYouPhoneNumberTitle',
     button: {
       langKey: 'OK'
     },

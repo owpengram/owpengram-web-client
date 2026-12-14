@@ -16,7 +16,8 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import showPeerPopup from '@components/popups/peer';
 import {toastNew} from '@components/toast';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {isEmailIdentityServer, isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {appState} from '@stores/appState';
 import {formatFullSentTime} from '@helpers/date';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapEmojiStatus from '@components/wrappers/emojiStatus';
@@ -479,7 +480,8 @@ export default function createChatActionsPlate(
 
     const isUser = currentPeerId.isUser();
     if(isUser && apiManagerProxy.getUser(currentPeerId.toUserId())?.pFlags?.contact) {
-      if(pFlags.share_contact) {
+      // * a server that identifies people by email has no number to share (it does not offer this either)
+      if(pFlags.share_contact && !isEmailIdentityServer(appState.appConfig)) {
         peerSettingsActions = actions.filter((action) => action.key === 'share_contact');
       }
 

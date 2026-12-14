@@ -7,6 +7,7 @@ import {Caption} from '@components/popups/myQrCode/caption';
 import {createCountdown} from '@components/popups/myQrCode/countdown';
 import createFeeCode from '@components/popups/myQrCode/feeCode';
 import {buildPhoneUrl, chooseOwnLink, linkCaption, OwnLinkKind} from '@components/popups/myQrCode/link';
+import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 // `QrShareServer.CONTACT_TOKEN_RETRY`
 const RETRY_MS = 5000;
@@ -51,11 +52,14 @@ export default function createQrLink(options: {
       // rules that cannot be read leave the phone out, as on Android
       let chosen: OwnLinkKind = 'contact';
       try {
-        const [phoneRules, addedByPhoneRules] = await Promise.all([
+        const [phoneRules, addedByPhoneRules, appConfig] = await Promise.all([
           managers.appPrivacyManager.getPrivacy('inputPrivacyKeyPhoneNumber'),
-          managers.appPrivacyManager.getPrivacy('inputPrivacyKeyAddedByPhone')
+          managers.appPrivacyManager.getPrivacy('inputPrivacyKeyAddedByPhone'),
+          managers.apiManager.getAppConfig()
         ]);
-        chosen = chooseOwnLink({phone: peer.phone, phoneRules, addedByPhoneRules});
+        // * a server that identifies people by email has only a stand-in number: never a +<phone> link
+        const phone = isEmailIdentityServer(appConfig) ? undefined : peer.phone;
+        chosen = chooseOwnLink({phone, phoneRules, addedByPhoneRules});
       } catch{}
 
       if(chosen === 'contact') await exportContact();

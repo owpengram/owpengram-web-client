@@ -33,6 +33,7 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import pause from '@helpers/schedulers/pause';
 import createSerializedQueue from '@helpers/createSerializedQueue';
 import type {State} from '@config/state';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 
 export type User = MTUser.user;
 const TOP_PEER_TYPES = ['correspondents', 'bots_inline', 'bots_app', 'bots_guestchat'] as const;
@@ -1141,14 +1142,20 @@ export class AppUsersManager extends AppManager {
     };
   }
 
-  public getContactMediaInput(id: UserId): InputMedia.inputMediaContact {
+  public async getContactMediaInput(id: UserId): Promise<InputMedia.inputMediaContact> {
     const user = this.getUser(id);
+    let phone = user.phone;
+    // * on a server that identifies people by email, a stand-in number of someone else never
+    // * leaves the app; the own one still goes, and the server turns it into the own email
+    if(id !== this.userId && isEmailSignupStandInPhone(await this.apiManager.getAppConfig(), phone)) {
+      phone = '';
+    }
 
     return {
       _: 'inputMediaContact',
       first_name: user.first_name,
       last_name: user.last_name,
-      phone_number: user.phone,
+      phone_number: phone,
       vcard: '',
       user_id: id
     };

@@ -8,13 +8,21 @@ import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
 import {toastNew} from '@components/toast';
 import {i18n} from '@lib/langPack';
 import ListenerSetter from '@helpers/listenerSetter';
+import rootScope from '@lib/rootScope';
+import {bindManagersToSession} from '@lib/accounts/bindManagersToAccount';
+import {encodeEmailPhone, isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 // * `prefill`: a contact someone shared, the way tdesktop opens its AddContactBox from the message
-export default function showCreateContactPopup(prefill?: {
+// * On a server that identifies people by email the form asks for an email instead of a number:
+// * it goes to importContacts encoded the way the login sends it (release/EMAIL_IDENTITY_CONTRACT.md)
+export default async function showCreateContactPopup(prefill?: {
   firstName?: string,
   lastName?: string,
   phone?: string
-}): void {
+}): Promise<void> {
+  const sessionManagers = bindManagersToSession(rootScope.managers);
+  const byEmail = isEmailIdentityServer(await sessionManagers.apiManager.getAppConfig());
+
   function Inner() {
     const context = useContext(PopupContext);
     const middleware = untrack(() => context.middlewareHelper).get();
@@ -35,12 +43,31 @@ export default function showCreateContactPopup(prefill?: {
       maxLength: 70
     });
 
-    const telInputField = new TelInputField({required: true});
-    telInputField.validate = () => {
-      return !!telInputField.value.match(/\d/);
-    };
+    let telInputField: TelInputField, emailInputField: InputField;
+    if(byEmail) {
+      emailInputField = new InputField({
+        label: 'ContactDetails.Email',
+        name: 'create-contact-email',
+        plainText: true,
+        required: true,
+        validate: () => encodeEmailPhone(emailInputField.value) !== undefined
+      });
+      const emailEl = emailInputField.input;
+      emailEl.setAttribute('autocapitalize', 'off');
+      emailEl.setAttribute('spellcheck', 'false');
+      emailEl.inputMode = 'email';
+      if(emailEl instanceof HTMLInputElement) {
+        emailEl.type = 'email';
+      }
+    } else {
+      telInputField = new TelInputField({required: true});
+      telInputField.validate = () => {
+        return !!telInputField.value.match(/\d/);
+      };
+    }
 
-    const inputFields: InputField[] = [nameInputField, lastNameInputField, telInputField];
+    const contactInputField = emailInputField || telInputField;
+    const inputFields: InputField[] = [nameInputField, lastNameInputField, contactInputField];
 
     let editPeer: EditPeer;
     let confirmBtn!: HTMLButtonElement;
@@ -56,13 +83,19 @@ export default function showCreateContactPopup(prefill?: {
     listenerSetter.add(lastNameInputField.input)('input', onInput);
 
     const onConfirm = () => {
-      const promise = managers.appUsersManager.importContact(nameInputField.value, lastNameInputField.value, telInputField.value);
+      const phone = byEmail ? encodeEmailPhone(emailInputField.value) : telInputField.value;
+      if(!phone) {
+        toastNew({langPackKey: 'EmailSetup.InvalidEmail'});
+        return;
+      }
+
+      const promise = managers.appUsersManager.importContact(nameInputField.value, lastNameInputField.value, phone);
 
       promise.then(() => {
         context.hide();
       }, (err: ApiError) => {
         if(err.type === 'NO_USER') {
-          toastNew({langPackKey: 'Contacts.PhoneNumber.NotRegistred'});
+          toastNew({langPackKey: byEmail ? 'EmailIdentity.NotFound' : 'Contacts.PhoneNumber.NotRegistred'});
           editPeer.disabled = false;
         }
       });
@@ -91,10 +124,15 @@ export default function showCreateContactPopup(prefill?: {
       if(prefill) {
         nameInputField.value = prefill.firstName || '';
         lastNameInputField.value = prefill.lastName || '';
-        if(prefill.phone) {
+        if(prefill.phone && telInputField) {
           telInputField.value = prefill.phone;
           return;
         }
+      }
+
+      // * an email has no country code to start it with
+      if(byEmail) {
+        return;
       }
 
       managers.appUsersManager.getSelf().then((user) => {
@@ -118,7 +156,7 @@ export default function showCreateContactPopup(prefill?: {
           {lastNameInputField.container}
           {avatarNode()}
         </div>
-        {telInputField.container}
+        {contactInputField.container}
       </>
     );
   }

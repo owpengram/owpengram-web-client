@@ -5,14 +5,24 @@ import {showSharingPickerPopup} from '@components/popups/pickUser';
 import rootScope from '@lib/rootScope';
 import {bindManagersToSession} from '@lib/accounts/bindManagersToAccount';
 import {hotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
+import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
-/** A contact of mine with a phone number can be sent on to another chat. */
+/**
+ * A contact of mine with a phone number can be sent on to another chat. Not on a server that
+ * identifies people by email: nobody's phone is known there, as when Telegram hides a number.
+ */
 export async function canShareContact(contactPeerId: PeerId) {
   const managers = bindManagersToSession(rootScope.managers);
-  return rootScope.myId !== contactPeerId &&
-    contactPeerId.isUser() &&
-    (await managers.appPeersManager.isContact(contactPeerId)) &&
-    !!(await managers.appUsersManager.getUser(contactPeerId.toUserId())).phone;
+  if(rootScope.myId === contactPeerId || !contactPeerId.isUser()) {
+    return false;
+  }
+
+  const [appConfig, isContact, user] = await Promise.all([
+    managers.apiManager.getAppConfig(),
+    managers.appPeersManager.isContact(contactPeerId),
+    managers.appUsersManager.getUser(contactPeerId.toUserId())
+  ]);
+  return isContact && !!user.phone && !isEmailIdentityServer(appConfig);
 }
 
 /** Sends the contact to a chat picked for it and opens that chat. */

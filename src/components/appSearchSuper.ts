@@ -102,7 +102,8 @@ import {MyStarGift} from '@appManagers/appGiftsManager';
 import wrapSticker from '@components/wrappers/sticker';
 import {unwrap} from 'solid-js/store';
 import {usePeer} from '@stores/peers';
-import {useAppState} from '@stores/appState';
+import {useAppConfig, useAppState} from '@stores/appState';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import {AutonomousSavedDialogList} from '@components/autonomousDialogList/savedDialogs';
 import liteMode from '@helpers/liteMode';
 import {wrapGlobalPostsSearch} from './sidebarLeft/globalPostsSearch';
@@ -1936,7 +1937,7 @@ export default class AppSearchSuper {
           let username = await managers.appPeersManager.getPeerUsername(peerId);
           if(!username) {
             const user = await managers.appUsersManager.getUser(peerId);
-            if(user?.phone) {
+            if(user?.phone && !isEmailSignupStandInPhone(useAppConfig(), user.phone)) {
               username = '+' + formatPhoneNumber(user.phone).formatted;
             }
           } else {

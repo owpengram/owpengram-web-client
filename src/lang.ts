@@ -553,6 +553,15 @@ const lang = {
   'Link.NotSupported': 'This link is not supported on Telegram Web.',
   // an owpg://<host>/… link of a server the client is not connected to (desktop's lng_owpengram_owpg_other_server)
   'OwpgLink.OtherServer': 'This link belongs to a server you\'re not connected to: %s',
+  // an OwpenGram server that identifies people by email (release/EMAIL_IDENTITY_CONTRACT.md); English only
+  'EmailIdentity.NotFound': 'No account with this email, or they don\'t allow being found by email',
+  'EmailIdentity.ShareTitle': 'Share your email?',
+  'EmailIdentity.ShareWithPeer': 'Share your email **%1$s** with **%2$s**?',
+  'EmailIdentity.ShareBotWarning': '⚠️ Warning! Never enter your login codes in mini apps.',
+  'EmailIdentity.PrivacyFindByEmail': 'Find Me by Email',
+  'EmailIdentity.PrivacyFindByEmailTitle': 'Who can find me by my email?',
+  'EmailIdentity.PrivacyFindByEmailInfo': 'People who know your email can find your account by it and add you to their contacts.',
+  'EmailIdentity.UrlAuthShareEmail': 'Share my email (%s)',
   'LiteMode.Key.chat.Title': 'Chat Animations',
   'LiteMode.Key.chat_background.Title': 'Wallpaper rotation',
   'LiteMode.Key.chat_spoilers.Title': 'Animated spoiler effect',

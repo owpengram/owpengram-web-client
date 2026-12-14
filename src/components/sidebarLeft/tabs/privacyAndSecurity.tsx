@@ -35,6 +35,7 @@ import {renderComponent} from '@helpers/solid/renderComponent';
 import type {AppPrivacyLastSeenTab} from '@components/solidJsTabs/tabs';
 import {hotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
 import toastError from '@components/toastError';
+import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 const PrivacyAndSecurity: Component = () => {
   const [tab] = useSuperTab<typeof AppPrivacyAndSecurityTab>();
@@ -374,9 +375,17 @@ const PrivacyAndSecurity: Component = () => {
           });
         };
 
-        addRow('inputPrivacyKeyPhoneNumber', i18n('PrivacyPhoneTitle'), () => {
-          tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
-        });
+        // * a server that identifies people by email has no phone number to hide, only whether people
+        // * find the account by its email (release/EMAIL_IDENTITY_CONTRACT.md); the same tab shows that
+        if(isEmailIdentityServer(await p.appConfig)) {
+          addRow('inputPrivacyKeyAddedByPhone', i18n('EmailIdentity.PrivacyFindByEmailTitle'), () => {
+            tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
+          });
+        } else {
+          addRow('inputPrivacyKeyPhoneNumber', i18n('PrivacyPhoneTitle'), () => {
+            tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
+          });
+        }
         addRow('inputPrivacyKeyStatusTimestamp', i18n('LastSeenTitle'), () => {
           openTabWithGlobalPrivacy(hotReloadGuard.tabs.AppPrivacyLastSeenTab, 'inputPrivacyKeyStatusTimestamp');
         });

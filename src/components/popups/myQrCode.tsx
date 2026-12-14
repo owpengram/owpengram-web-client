@@ -36,6 +36,8 @@ import createQrLink from '@components/popups/myQrCode/linkState';
 import createLayerStack from '@components/popups/myQrCode/layerStack';
 import {BUILT_IN_BACKDROPS, usableBackdrops} from '@components/popups/myQrCode/backdropTable';
 import {buildPhoneUrl, linkCaption} from '@components/popups/myQrCode/link';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {appState} from '@stores/appState';
 import {Rect} from '@components/popups/myQrCode/fieldNodes';
 import {openLayout, PILL_GAP, SHEET_BOTTOM, SHEET_INSET, sheetHeightFor, surfaceGeometry} from '@components/popups/myQrCode/layout';
 import {appearanceToShareTheme, Appearance, giftToInput, isDefaultBackdrop, shareThemeToAppearance, ThemeEmoji, themeEmojiKey, withBackdrop, waitsForServedId, withEmojiToggled, withGift} from '@components/popups/myQrCode/theme';
@@ -185,17 +187,19 @@ function MyQrCodePopup(props: {
   const username = createMemo(() => getPeerActiveUsernames(peer)[0]);
   // the own profile: username, phone or a contact link, and the fee code; anyone else: a plain link
   const own = createQrLink({managers, peer: peer as User.user, enabled: isSelf});
+  // * an email server's stand-in number never goes into a code
+  const otherPhone = () => isEmailSignupStandInPhone(appState.appConfig, peer.phone) ? undefined : peer.phone;
   const url = createMemo(() => {
     if(own.enabled) return own.url();
     if(username()) return buildTelegramUserQrUrl(username());
-    if(peerId.isUser()) return buildPhoneUrl(peer.phone ?? '');
+    if(peerId.isUser()) return buildPhoneUrl(otherPhone() ?? '');
     return getServerLink(`c/${peerId.toChatId()}`);
   });
 
   const caption = createMemo<Caption | undefined>(() => {
     if(own.enabled) return own.caption();
     if(username()) return linkCaption('username', username());
-    if(peerId.isUser() && peer.phone) return linkCaption('phone', peer.phone);
+    if(peerId.isUser() && otherPhone()) return linkCaption('phone', otherPhone());
     return {text: props.title.toUpperCase(), kind: 'name'};
   });
 

@@ -28,6 +28,7 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import {appState, useAppConfig} from '@stores/appState';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import {useCommunity, useCommunityFull} from '@stores/communities';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import usePeerTranslation from '@hooks/usePeerTranslation';
@@ -745,8 +746,7 @@ PeerProfile.Phone = () => {
     }
 
     // * on an email-signup server everyone's number is such a stand-in, meaningless to people: not shown
-    if(appConfig.email_signup_enabled &&
-      (appConfig.email_signup_phone_prefixes ?? ['888']).some((prefix) => prefix && phone.startsWith(prefix))) {
+    if(isEmailSignupStandInPhone(appConfig, phone)) {
       return;
     }
 

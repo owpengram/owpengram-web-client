@@ -24,7 +24,8 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import apiManagerProxy from '@lib/apiManagerProxy';
 import rootScope from '@lib/rootScope';
 import type {AppManagers} from '@lib/managers';
-import {useAppConfig} from '@stores/appState';
+import {appState, useAppConfig} from '@stores/appState';
+import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
@@ -296,7 +297,8 @@ function createSimpleLinksCaption(managers: AppManagers) {
   const username = user && getPeerActiveUsernames(user)[0];
 
   // * a failure to read the rules leaves the phone's link out
-  const [phoneLinkAllowed] = createResource(() => user?.phone ? Promise.all([
+  // * nor on a server that identifies people by email: the number there is only a stand-in
+  const [phoneLinkAllowed] = createResource(() => user?.phone && !isEmailIdentityServer(appState.appConfig) ? Promise.all([
     managers.appPrivacyManager.getPrivacy('inputPrivacyKeyPhoneNumber'),
     managers.appPrivacyManager.getPrivacy('inputPrivacyKeyAddedByPhone')
   ]).then(([phoneRules, addedByPhoneRules]) => (
