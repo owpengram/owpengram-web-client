@@ -14,7 +14,8 @@ import toggleDisability from '@helpers/dom/toggleDisability';
 import {renderComponent} from '@helpers/solid/renderComponent';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
+import {getPeerEmail, isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import Section from '@components/section';
 import {wrapSolidComponent} from '@helpers/solid/wrapSolidComponent';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -238,6 +239,22 @@ const EditContact: Component = () => {
         tab.scrollable.append(div, profileNameDiv, profileSubtitleDiv);
         rowsContainer = document.createElement('div');
 
+        // * on an email server the person's email stands where stock shows the number: read-only, a tap
+        // * copies it (release/EMAIL_IDENTITY_CONTRACT.md, v2)
+        const peerEmail = getPeerEmail(appConfig, (await tab.managers.appUsersManager.getUser(userId)).phone);
+        const EmailRow = () => peerEmail && (
+          <Row
+            clickable={() => {
+              copyTextToClipboard(peerEmail);
+              toastNew({langPackKey: 'TextCopied'});
+            }}
+          >
+            <Row.Icon icon="email_filled" />
+            <Row.Title><span dir="ltr">{peerEmail}</span></Row.Title>
+            <Row.Subtitle>{i18n('ContactDetails.Email')}</Row.Subtitle>
+          </Row>
+        );
+
         if(!isNew) {
           const enabled = !(await tab.managers.appNotificationsManager.isPeerLocalMuted({peerId, respectType: false}));
           notificationsSignal[1](enabled);
@@ -246,6 +263,7 @@ const EditContact: Component = () => {
             element: rowsContainer,
             Component: () => (
               <>
+                <EmailRow />
                 <Row>
                   <Row.CheckboxFieldToggle>
                     <CheckboxFieldTsx
@@ -276,8 +294,14 @@ const EditContact: Component = () => {
           });
         } else {
           const user = await tab.managers.appUsersManager.getUser(userId);
-          // * an email server's numbers (stand-ins, or none at all) mean nothing to people: no phone row
-          if(!byEmail) renderComponent({
+          // * an email server's numbers (stand-ins, or none at all) mean nothing to people: no phone row,
+          // * the email when the person's is known
+          if(byEmail) renderComponent({
+            element: rowsContainer,
+            Component: EmailRow,
+            middleware: tab.middlewareHelper.get()
+          });
+          else renderComponent({
             element: rowsContainer,
             Component: () => (
               <Row>

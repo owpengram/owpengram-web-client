@@ -200,7 +200,7 @@ import {copyPhoneNumber} from '@helpers/copyContact';
 import showCreateContactPopup from '@components/popups/createContact';
 import addContactByUserId from '@components/addContact';
 import {appState} from '@stores/appState';
-import {isEmailIdentityServer, isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {getPeerEmail, isEmailIdentityServer, isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import wrapPeerColorPattern from '@components/wrappers/peerColorPattern';
 import showTooltip from '@components/tooltip';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
@@ -13130,9 +13130,13 @@ export default class ChatBubbles {
     const organization = vcardItems.find((item) => item.type === 'organization')?.value;
     const displayName = fullName || organization;
     const vcardPhones = vcardItems.filter((item) => isVcardPhoneType(item.type)).map((item) => formatContactPhone(item.value));
+    // * an email server's contact goes by their email, from the card or else the one they let me see
+    const vcardEmails = vcardItems.filter((item) => item.type === 'email').map((item) => item.value);
+    const userEmail = user && !user.pFlags.self ? getPeerEmail(appConfig, user.phone) : undefined;
     const infoLines = [
       ...(vcardPhones.length ? vcardPhones : phoneText ? [phoneText] : []),
-      ...vcardItems.filter((item) => item.type === 'email').map((item) => item.value),
+      ...vcardEmails,
+      ...(userEmail && !vcardEmails.some((email) => email.toLowerCase() === userEmail) ? [userEmail] : []),
       ...(organization && organization !== displayName ? [organization] : [])
     ].slice(0, 5);
 

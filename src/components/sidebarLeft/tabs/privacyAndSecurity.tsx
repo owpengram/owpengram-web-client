@@ -375,10 +375,11 @@ const PrivacyAndSecurity: Component = () => {
           });
         };
 
-        // * a server that identifies people by email has no phone number to hide, only whether people
-        // * find the account by its email (release/EMAIL_IDENTITY_CONTRACT.md); the same tab shows that
+        // * on a server that identifies people by email the email plays the number's part: an "Email" row
+        // * for who can see it, whose tab also says who can find the account by it
+        // * (release/EMAIL_IDENTITY_CONTRACT.md, v2)
         if(isEmailIdentityServer(await p.appConfig)) {
-          addRow('inputPrivacyKeyAddedByPhone', i18n('EmailIdentity.PrivacyFindByEmailTitle'), () => {
+          addRow('inputPrivacyKeyPhoneNumber', i18n('EmailIdentity.PrivacyEmail'), () => {
             tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
           });
         } else {

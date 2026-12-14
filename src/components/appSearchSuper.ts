@@ -103,7 +103,7 @@ import wrapSticker from '@components/wrappers/sticker';
 import {unwrap} from 'solid-js/store';
 import {usePeer} from '@stores/peers';
 import {useAppConfig, useAppState} from '@stores/appState';
-import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {getIdentityPhone} from '@lib/owpengram/emailSignupPhone';
 import {AutonomousSavedDialogList} from '@components/autonomousDialogList/savedDialogs';
 import liteMode from '@helpers/liteMode';
 import {wrapGlobalPostsSearch} from './sidebarLeft/globalPostsSearch';
@@ -1937,7 +1937,11 @@ export default class AppSearchSuper {
           let username = await managers.appPeersManager.getPeerUsername(peerId);
           if(!username) {
             const user = await managers.appUsersManager.getUser(peerId);
-            if(user?.phone && !isEmailSignupStandInPhone(useAppConfig(), user.phone)) {
+            // * an email server's peer goes by their email where a number would be, never by a stand-in
+            const identity = getIdentityPhone(useAppConfig(), user?.phone);
+            if(identity?.kind === 'email') {
+              username = identity.email;
+            } else if(identity?.kind === 'phone') {
               username = '+' + formatPhoneNumber(user.phone).formatted;
             }
           } else {

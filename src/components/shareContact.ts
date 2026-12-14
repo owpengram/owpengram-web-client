@@ -5,11 +5,12 @@ import {showSharingPickerPopup} from '@components/popups/pickUser';
 import rootScope from '@lib/rootScope';
 import {bindManagersToSession} from '@lib/accounts/bindManagersToAccount';
 import {hotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
-import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
+import {getPeerEmail, isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 /**
- * A contact of mine with a phone number can be sent on to another chat. Not on a server that
- * identifies people by email: nobody's phone is known there, as when Telegram hides a number.
+ * A contact of mine with a phone number can be sent on to another chat. On a server that identifies
+ * people by email, a contact whose email I can see, sent as a vCard with the EMAIL and no number
+ * (release/EMAIL_IDENTITY_CONTRACT.md, v2); one with only a stand-in is not, as when Telegram hides a number.
  */
 export async function canShareContact(contactPeerId: PeerId) {
   const managers = bindManagersToSession(rootScope.managers);
@@ -22,7 +23,11 @@ export async function canShareContact(contactPeerId: PeerId) {
     managers.appPeersManager.isContact(contactPeerId),
     managers.appUsersManager.getUser(contactPeerId.toUserId())
   ]);
-  return isContact && !!user.phone && !isEmailIdentityServer(appConfig);
+  if(!isContact || !user.phone) {
+    return false;
+  }
+
+  return isEmailIdentityServer(appConfig) ? !!getPeerEmail(appConfig, user.phone) : true;
 }
 
 /** Sends the contact to a chat picked for it and opens that chat. */

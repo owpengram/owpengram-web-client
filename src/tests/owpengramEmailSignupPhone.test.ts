@@ -1,9 +1,14 @@
 import {describe, expect, it} from 'vitest';
 import {
+  buildEmailVcard,
   decodeEmailPhone,
+  decodeIdentityEmail,
   encodeEmailPhone,
+  getIdentityPhone,
+  getPeerEmail,
   getPhoneForDisplay,
   isEmailSignupPhone,
+  isFullEmailQuery,
   MAX_EMAIL_PHONE_LENGTH,
   normalizeEmail
 } from '@lib/owpengram/emailSignupPhone';
@@ -88,5 +93,63 @@ describe('getPhoneForDisplay', () => {
     expect(getPhoneForDisplay('88812345678')).toBe('88812345678');
     // letters but not an address: shown as received rather than blanked
     expect(getPhoneForDisplay('888q9')).toBe('888q9');
+  });
+});
+
+describe('decodeIdentityEmail', () => {
+  it('decodes an encoded email and nothing else', () => {
+    expect(decodeIdentityEmail('888aq1bq0xq1io')).toBe('a.b@x.io');
+    // a stand-in: the prefix and digits only
+    expect(decodeIdentityEmail('88812345678')).toBeUndefined();
+    expect(decodeIdentityEmail('+15550001234')).toBeUndefined();
+    expect(decodeIdentityEmail('')).toBeUndefined();
+    // letters, but no single @
+    expect(decodeIdentityEmail('888abc')).toBeUndefined();
+    expect(decodeIdentityEmail('888aq0bq0c')).toBeUndefined();
+    expect(decodeIdentityEmail('888q0b')).toBeUndefined();
+  });
+
+  it('takes the prefixes the server names', () => {
+    expect(decodeIdentityEmail('999aq0bq1co', ['999'])).toBe('a@b.co');
+    expect(decodeIdentityEmail('999aq0bq1co')).toBeUndefined();
+  });
+});
+
+describe('getIdentityPhone', () => {
+  const emailServer = {owpengram_identity: 'email'};
+  const phoneServer = {owpengram_identity: 'phone'};
+
+  it('decodes first on an email server', () => {
+    expect(getIdentityPhone(emailServer, '888aq0bq1co')).toEqual({kind: 'email', email: 'a@b.co'});
+    expect(getIdentityPhone(emailServer, '88812345678')).toEqual({kind: 'stand-in'});
+    expect(getIdentityPhone(emailServer, '15550001234')).toEqual({kind: 'phone', phone: '15550001234'});
+    expect(getIdentityPhone(emailServer, '')).toBeUndefined();
+    expect(getPeerEmail(emailServer, '888aq0bq1co')).toBe('a@b.co');
+    expect(getPeerEmail(emailServer, '88812345678')).toBeUndefined();
+  });
+
+  it('leaves a phone server as it is', () => {
+    expect(getIdentityPhone(phoneServer, '88812345678')).toEqual({kind: 'phone', phone: '88812345678'});
+    expect(getIdentityPhone(undefined, '15550001234')).toEqual({kind: 'phone', phone: '15550001234'});
+    expect(getPeerEmail(phoneServer, '888aq0bq1co')).toBeUndefined();
+  });
+});
+
+describe('isFullEmailQuery', () => {
+  it('takes a whole address only', () => {
+    expect(isFullEmailQuery('a.b@x.io')).toBe(true);
+    expect(isFullEmailQuery(' User@Example.com ')).toBe(true);
+    expect(isFullEmailQuery('a.b@x')).toBe(false);
+    expect(isFullEmailQuery('a.b@')).toBe(false);
+    expect(isFullEmailQuery('john')).toBe(false);
+    expect(isFullEmailQuery('a b@x.io')).toBe(false);
+  });
+});
+
+describe('buildEmailVcard', () => {
+  it('carries the email and the name, escaped', () => {
+    expect(buildEmailVcard('Ann', 'Lee, Jr', 'a@b.co')).toBe(
+      'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann Lee\\, Jr\r\nEMAIL:a@b.co\r\nEND:VCARD'
+    );
   });
 });

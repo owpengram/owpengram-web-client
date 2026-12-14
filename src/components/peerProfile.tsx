@@ -28,7 +28,7 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import {appState, useAppConfig} from '@stores/appState';
-import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {getIdentityPhone} from '@lib/owpengram/emailSignupPhone';
 import {useCommunity, useCommunityFull} from '@stores/communities';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import usePeerTranslation from '@hooks/usePeerTranslation';
@@ -745,8 +745,15 @@ PeerProfile.Phone = () => {
       return {phone, isAnonymous: false, isEmail: true, formatted: accountEmail};
     }
 
-    // * on an email-signup server everyone's number is such a stand-in, meaningless to people: not shown
-    if(isEmailSignupStandInPhone(appConfig, phone)) {
+    // * on an email server someone's `phone` is their encoded email, shown as their email where the number
+    // * would be (decoded first), or a stand-in, meaningless to people and not shown
+    // * (release/EMAIL_IDENTITY_CONTRACT.md, v2)
+    const identity = getIdentityPhone(appConfig, phone);
+    if(identity?.kind === 'email') {
+      return {phone, isAnonymous: false, isEmail: true, formatted: identity.email};
+    }
+
+    if(identity?.kind === 'stand-in') {
       return;
     }
 
@@ -801,7 +808,7 @@ PeerProfile.Phone = () => {
           }]
         }}
       >
-        <Row.Icon icon="phone_filled" />
+        <Row.Icon icon={phoneDetails().isEmail ? 'email_filled' : 'phone_filled'} />
         {/* a phone number reads left to right in any language */}
         <Row.Title><span dir="ltr">{phoneDetails().formatted}</span></Row.Title>
         <Row.Subtitle>{phoneDetails().isEmail ? i18n('ContactDetails.Email') : i18n(phoneDetails().isAnonymous ? 'AnonymousNumber' : 'Phone')}</Row.Subtitle>
