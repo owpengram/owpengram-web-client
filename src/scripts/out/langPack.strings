@@ -527,6 +527,7 @@
 "Link.Taken" = "Link is already taken";
 "Link.Invalid" = "Link is invalid";
 "Link.NotSupported" = "This link is not supported on Telegram Web.";
+"OwpgLink.OtherServer" = "This link belongs to a server you're not connected to: %s";
 "LiteMode.Key.chat.Title" = "Chat Animations";
 "LiteMode.Key.chat_background.Title" = "Wallpaper rotation";
 "LiteMode.Key.chat_spoilers.Title" = "Animated spoiler effect";
@@ -2376,6 +2377,7 @@
 "ShareYouLocationTitle" = "Share your location?";
 "ShareYouLocationInfo" = "This will send your current location to the bot.";
 "ShareYouLocationUnable" = "App was unable to determine your current location";
+"ShareYouLocationInline" = "This bot would like to know your location each time you send it a request. This can be used to provide location-specific results.";
 "AreYouSureShareMyContactInfoBot" = "The bot will know your phone number. This can be useful for integration with other services.\n\n⚠️ Warning! Never enter your Telegram login codes in mini apps.";
 "AreYouSureShareMyContactInfoBotUnblock" = "This will also unblock the bot.";
 "AreYouSureShareMyContactInfoUser" = "Are you sure you want to share your phone number %1$s with **%2$s**?";
@@ -2610,6 +2612,9 @@
 "LimitReachedCommunities" = "You are a member of **%1$d** groups and channels. Please leave some before joining a new one — or subscribe to **Telegram Premium** to double the limit to **%2$d** groups and channels.";
 "LimitReachedCommunitiesPremium" = "You are a member of **%1$d** groups and channels. Please leave some before joining a new one.";
 "LimitReachedCommunitiesLocked" = "You are a member of **%1$d** groups and channels. Please leave some before joining a new one. We are working to let you increase this limit in the future.";
+"FileTooLarge" = "File Too Large";
+"LimitReachedFileSize" = "The document can't be sent, because it is larger than **%1$s**. You can increase this limit to **%2$s** per document by subscribing to **Telegram Premium**.";
+"LimitReachedFileSizePremium" = "The document can't be sent, because it is larger than **%1$s**.";
 "IncreaseLimit" = "Increase Limit";
 "LimitFree" = "Free";
 "LimitPremium" = "Premium";

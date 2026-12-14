@@ -92,4 +92,34 @@ describe('an inline bot result with no media of its own to draw', () => {
       id: 'r1'
     }), expect.anything());
   });
+
+  it('is sent through the bot as a venue, shown at once with its place, name and address', async() => {
+    const {pick, invokeApiAfter, beforeMessageSending, message} = makeManagers();
+    const geo = {_: 'geoPoint', lat: 50.45, long: 30.52, access_hash: 77} as const;
+
+    await pick({
+      _: 'botInlineMessageMediaVenue',
+      geo,
+      title: 'Kava',
+      address: 'Khreshchatyk 1',
+      provider: 'osm',
+      venue_id: 'node/123',
+      venue_type: 'food/coffeeshop'
+    });
+
+    expect(beforeMessageSending).toHaveBeenCalledWith(message, expect.objectContaining({noOutgoingMessage: false}));
+    expect(message.media).toEqual({
+      _: 'messageMediaVenue',
+      geo,
+      title: 'Kava',
+      address: 'Khreshchatyk 1',
+      provider: 'osm',
+      venue_id: 'node/123',
+      venue_type: 'food/coffeeshop'
+    });
+    expect(invokeApiAfter).toHaveBeenCalledWith('messages.sendInlineBotResult', expect.objectContaining({
+      query_id: 'q1',
+      id: 'r1'
+    }), expect.anything());
+  });
 });

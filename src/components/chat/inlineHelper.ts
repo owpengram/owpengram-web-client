@@ -1,6 +1,6 @@
 import type Chat from '@components/chat/chat';
 import debounce from '@helpers/schedulers/debounce';
-import {BotInlineMessage, WebDocument} from '@layer';
+import {BotInlineMessage, GeoPoint, WebDocument} from '@layer';
 import {MyDocument} from '@appManagers/appDocsManager';
 import LazyLoadQueue from '@components/lazyLoadQueue';
 import Scrollable from '@components/scrollable';
@@ -29,8 +29,13 @@ import liteMode from '@helpers/liteMode';
 import noop from '@helpers/noop';
 import type {Middleware} from '@helpers/middleware';
 import {getWidgetSource, isWidgetRenderingEnabled} from '@lib/widgetSandbox/payload';
+import getWebFileLocation from '@helpers/getWebFileLocation';
+import getInlineBotGeoPoint from '@components/chat/inlineBotGeo';
 
 const ANIMATION_GROUP: AnimationItemGroup = 'INLINE-HELPER';
+// * a place's map in a row's preview, as tdesktop draws it (inline_bot_result.cpp: inlineThumbSize at zoom 15)
+const MAP_THUMB_SIZE = 48;
+const MAP_THUMB_ZOOM = 15;
 // const GRID_ITEMS = 5;
 
 export default class InlineHelper extends AutocompleteHelper {
@@ -125,7 +130,17 @@ export default class InlineHelper extends AutocompleteHelper {
 
     const botId = peer.id;
 
-    const renderPromise = this.managers.appInlineBotsManager.getInlineResults(peerId, botId, query).then((botResults) => {
+    // * a bot that asks where the user is (a venue search, @geo) gets it with every query, once allowed; with no
+    // * position the query goes without one
+    let geo: GeoPoint.geoPoint;
+    if(peer.pFlags.bot_inline_geo) {
+      geo = await getInlineBotGeoPoint(this.managers, botId);
+      if(!middleware()) {
+        throw 'PEER_CHANGED';
+      }
+    }
+
+    const renderPromise = this.managers.appInlineBotsManager.getInlineResults(peerId, botId, query, undefined, geo).then((botResults) => {
       if(!middleware()) {
         throw 'PEER_CHANGED';
       }
@@ -207,7 +222,20 @@ export default class InlineHelper extends AutocompleteHelper {
         // the widget shows itself: no thumbnail stands for it
         if(widget) continue;
 
-        if(item._ === 'botInlineResult') {
+        // * a place with no picture of its own shows its map, as in the official apps
+        const location = item.send_message._ === 'botInlineMessageMediaVenue' || item.send_message._ === 'botInlineMessageMediaGeo' ?
+          item.send_message.geo :
+          undefined;
+        if(preview && item._ === 'botInlineResult' && !item.thumb && location?._ === 'geoPoint') {
+          wrapPhoto({
+            photo: getWebFileLocation(location, MAP_THUMB_SIZE, MAP_THUMB_SIZE, MAP_THUMB_ZOOM),
+            container: preview,
+            boxWidth: MAP_THUMB_SIZE,
+            boxHeight: MAP_THUMB_SIZE,
+            middleware,
+            lazyLoadQueue: this.lazyLoadQueue
+          });
+        } else if(item._ === 'botInlineResult') {
           // (preview || container).style.backgroundColor = '#ff00ff';
           if(item.thumb && item.thumb.mime_type.indexOf('image/') === 0) {
             let mediaContainer: HTMLElement;

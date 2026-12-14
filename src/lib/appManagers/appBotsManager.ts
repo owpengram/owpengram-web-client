@@ -7,7 +7,8 @@ import {BotPreviewMedia, User, UsersUsers} from '@layer';
 import type {ReferenceContext} from '@lib/storages/references';
 import {getFloodWaitTime} from './utils/getFloodWaitTime';
 
-type InternalWebAppStorageKey = 'locationPermission' | 'deviceStorageUsed' | 'deviceStorageUsedKeys';
+// * inlineGeoPermission: the user let the bot's inline queries carry where they are (bot_inline_geo)
+type InternalWebAppStorageKey = 'locationPermission' | 'inlineGeoPermission' | 'deviceStorageUsed' | 'deviceStorageUsedKeys';
 const DEVICE_STORAGE_QUOTA_SIZE = 5 * 1024 * 1024; // 5 MB
 const DEVICE_STORAGE_QUOTA_KEYS = 10;
 
