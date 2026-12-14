@@ -27,6 +27,16 @@ describe('brandText', () => {
     expect(brandText('You have %s on Telegram')).toBe('You have %s on Acme Chat');
   });
 
+  // The menu items, the Premium and Stars popups and the gift popups all read
+  // these through i18n, so this is what makes them "<server name> Premium/Stars"
+  it('names Premium and Stars after the server, markup and links kept', async() => {
+    const brandText = await loadBrandText('Acme Chat');
+    expect(brandText('Telegram Premium')).toBe('Acme Chat Premium');
+    expect(brandText('Telegram Stars')).toBe('Acme Chat Stars');
+    expect(brandText('Subscribe to **[Telegram Premium]()** to unlock this.')).toBe('Subscribe to **[Acme Chat Premium]()** to unlock this.');
+    expect(brandText('subscribe to **Telegram Premium.**')).toBe('subscribe to **Acme Chat Premium.**');
+  });
+
   it('falls back to the default when the server has no name of its own', async() => {
     const brandText = await loadBrandText('');
     expect(brandText('Telegram Web')).toBe('OwpenGram Web');
