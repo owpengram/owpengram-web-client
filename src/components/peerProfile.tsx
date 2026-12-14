@@ -724,7 +724,7 @@ PeerProfile.PinnedMusic = () => {
 
 PeerProfile.Phone = () => {
   const context = useContext(PeerProfileContext);
-  const {i18n, rootScope} = useHotReloadGuard();
+  const {i18n, rootScope, toastNew} = useHotReloadGuard();
   const appConfig = useAppConfig();
 
   const phoneDetails = createMemo(() => {
@@ -744,6 +744,12 @@ PeerProfile.Phone = () => {
       return {phone, isAnonymous: false, isEmail: true, formatted: accountEmail};
     }
 
+    // * on an email-signup server everyone's number is such a stand-in, meaningless to people: not shown
+    if(appConfig.email_signup_enabled &&
+      (appConfig.email_signup_phone_prefixes ?? ['888']).some((prefix) => prefix && phone.startsWith(prefix))) {
+      return;
+    }
+
     return {
       phone,
       isAnonymous: appConfig.fragment_prefixes?.some((prefix) => phone.startsWith(prefix)) ?? false,
@@ -752,7 +758,16 @@ PeerProfile.Phone = () => {
     };
   });
 
-  const copyPhone = () => copyPhoneNumber(phoneDetails().formatted);
+  const copyPhone = () => {
+    const {isEmail, formatted} = phoneDetails();
+    if(!isEmail) {
+      copyPhoneNumber(formatted);
+      return;
+    }
+
+    copyTextToClipboard(formatted);
+    toastNew({langPackKey: 'TextCopied'});
+  };
 
   // an anonymous number tells who bought it, as tdesktop does
   const onClick = () => {
@@ -768,7 +783,7 @@ PeerProfile.Phone = () => {
         contextMenu={{
           buttons: [{
             icon: 'copy',
-            text: 'Text.CopyLabel_PhoneNumber',
+            text: phoneDetails()?.isEmail ? 'Text.Context.Copy.Email' : 'Text.CopyLabel_PhoneNumber',
             onClick: copyPhone
           }, {
             icon: 'info',

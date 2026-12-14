@@ -35,6 +35,8 @@ export interface MTAppConfig {
   email_signup_enabled?:                     boolean,
   /** owpengram-server: the email this account signed up with (its phone is a random display number). */
   owpengram_account_email?:                  string,
+  /** owpengram-server: the prefixes of email-signup accounts' random display numbers ("888" by default). */
+  email_signup_phone_prefixes?:              string[],
   /** owpengram-server: allow login with email for existing accounts. */
   login_email_enabled?:                      boolean,
   /** owpengram-server: require login email setup before signing in. */
