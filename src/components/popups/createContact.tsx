@@ -163,6 +163,7 @@ export default async function showCreateContactPopup(prefill?: {
 
   createPopup(() => (
     <PopupElement
+      managers={sessionManagers}
       class="popup-create-contact"
       closable={false}
       old
