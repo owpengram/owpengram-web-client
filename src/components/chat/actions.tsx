@@ -16,6 +16,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import showPeerPopup from '@components/popups/peer';
 import {toastNew} from '@components/toast';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import {formatFullSentTime} from '@helpers/date';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapEmojiStatus from '@components/wrappers/emojiStatus';
@@ -240,11 +241,16 @@ export default function createChatActionsPlate(
       const peerId = currentPeerId;
       const userId = peerId.toUserId();
       const myPhone = apiManagerProxy.getUser(rootScope.myId.toUserId())?.phone;
+      // * on an email-signup server the number is a stand-in: name the account's email instead
+      const appConfig = await managers.apiManager.getAppConfig();
+      const myContact = isEmailSignupStandInPhone(appConfig, myPhone) ?
+        (appConfig.owpengram_account_email || '') :
+        (myPhone ? formatUserPhone(myPhone) : '');
       await confirmationPopup({
         titleLangKey: 'ShareYouPhoneNumberTitle',
         descriptionLangKey: 'AreYouSureShareMyContactInfoUser',
         descriptionLangArgs: [
-          myPhone ? formatUserPhone(myPhone) : '',
+          myContact,
           await wrapPeerTitle({peerId})
         ],
         button: {langKey: 'OK'}

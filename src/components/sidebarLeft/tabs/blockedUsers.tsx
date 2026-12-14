@@ -8,6 +8,7 @@ import findUpTag from '@helpers/dom/findUpTag';
 import ButtonCorner from '@components/buttonCorner';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import positionMenu from '@helpers/positionMenu';
@@ -52,7 +53,8 @@ const BlockedUsers = () => {
     if(user.pFlags.bot) {
       dom.lastMessageSpan.append('@' + username);
     } else {
-      if(user.phone) dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
+      const standIn = isEmailSignupStandInPhone(await tab.managers.apiManager.getAppConfig(), user.phone);
+      if(user.phone && !standIn) dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
       else dom.lastMessageSpan.append(username ? '@' + username : getUserStatusString(user));
     }
   };

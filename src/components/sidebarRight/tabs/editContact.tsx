@@ -14,6 +14,7 @@ import toggleDisability from '@helpers/dom/toggleDisability';
 import {renderComponent} from '@helpers/solid/renderComponent';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
+import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import Section from '@components/section';
 import {wrapSolidComponent} from '@helpers/solid/wrapSolidComponent';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -272,7 +273,9 @@ const EditContact: Component = () => {
           });
         } else {
           const user = await tab.managers.appUsersManager.getUser(userId);
-          renderComponent({
+          // * an email-signup server's stand-in number means nothing to people: no phone row
+          const standIn = isEmailSignupStandInPhone(await tab.managers.apiManager.getAppConfig(), user.phone);
+          if(!standIn) renderComponent({
             element: rowsContainer,
             Component: () => (
               <Row>

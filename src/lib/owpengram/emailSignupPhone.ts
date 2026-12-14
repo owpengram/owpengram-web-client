@@ -123,3 +123,20 @@ export function isEmailSignupPhone(phone: string) {
 export function getPhoneForDisplay(phone: string) {
   return (isEmailSignupPhone(phone) && decodeEmailPhone(phone)) || phone;
 }
+
+/**
+ * Whether an account's phone is the random stand-in an email-signup server gives every
+ * account (app config `email_signup_enabled`, prefixes `email_signup_phone_prefixes`,
+ * "888" when the server names none). Such a number means nothing to people: the own
+ * account shows its email (`owpengram_account_email`) and other people's are not shown.
+ */
+export function isEmailSignupStandInPhone(
+  appConfig: {email_signup_enabled?: boolean, email_signup_phone_prefixes?: string[]} | undefined,
+  phone: string
+) {
+  if(!appConfig?.email_signup_enabled || !phone) {
+    return false;
+  }
+
+  return (appConfig.email_signup_phone_prefixes ?? [EMAIL_PHONE_PREFIX]).some((prefix) => prefix && phone.startsWith(prefix));
+}
