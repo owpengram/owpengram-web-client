@@ -6,7 +6,6 @@ import PrivacyType from '@appManagers/utils/privacy/privacyType';
 import {useSuperTab} from '@components/solidJsTabs/superTabProvider';
 import {usePromiseCollector} from '@components/solidJsTabs/promiseCollector';
 import type {AppPrivacyPhoneNumberTab} from '@components/solidJsTabs/tabs';
-import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 const PrivacyPhoneNumber: Component = () => {
   const [tab] = useSuperTab<typeof AppPrivacyPhoneNumberTab>();
@@ -17,25 +16,6 @@ const PrivacyPhoneNumber: Component = () => {
   });
 
   promiseCollector.collect((async() => {
-    // * a server that identifies people by email: the email plays the number's part
-    // * (release/EMAIL_IDENTITY_CONTRACT.md, v2) -- here only who can see it (privacyKeyPhoneNumber there).
-    // * Who can find the account by it (privacyKeyAddedByPhone) has a row and a screen of its own
-    // * (privacy/findByEmail.tsx), so this screen's choice is never read as covering both
-    if(isEmailIdentityServer(await tab.managers.apiManager.getAppConfig())) {
-      tab.title.replaceChildren(i18n('EmailIdentity.PrivacyEmail'));
-      const seeCaption: LangPackKey = 'EmailIdentity.PrivacySeeEmailInfo';
-      new PrivacySection({
-        tab,
-        title: 'EmailIdentity.PrivacySeeEmailTitle',
-        inputKey: 'inputPrivacyKeyPhoneNumber',
-        captions: [seeCaption, seeCaption, seeCaption],
-        exceptionTexts: ['PrivacySettingsController.NeverShare', 'PrivacySettingsController.AlwaysShare'],
-        appendTo: tab.scrollable,
-        managers: tab.managers
-      });
-      return;
-    }
-
     const formatted = '+' + (await tab.managers.appUsersManager.getSelf()).phone;
     const captionEl = document.createElement('div');
     captionEl.append(

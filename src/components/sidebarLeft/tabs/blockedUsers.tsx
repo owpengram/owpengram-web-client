@@ -8,7 +8,6 @@ import findUpTag from '@helpers/dom/findUpTag';
 import ButtonCorner from '@components/buttonCorner';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import {getIdentityPhone} from '@lib/owpengram/emailSignupPhone';
 import getUserStatusString from '@components/wrappers/getUserStatusString';
 import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import positionMenu from '@helpers/positionMenu';
@@ -53,10 +52,7 @@ const BlockedUsers = () => {
     if(user.pFlags.bot) {
       dom.lastMessageSpan.append('@' + username);
     } else {
-      // * an email server's peer goes by their email where a number would be, never by a stand-in
-      const identity = getIdentityPhone(await tab.managers.apiManager.getAppConfig(), user.phone);
-      if(identity?.kind === 'phone') dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
-      else if(identity?.kind === 'email') dom.lastMessageSpan.textContent = identity.email;
+      if(user.phone) dom.lastMessageSpan.textContent = formatUserPhone(user.phone);
       else dom.lastMessageSpan.append(username ? '@' + username : getUserStatusString(user));
     }
   };

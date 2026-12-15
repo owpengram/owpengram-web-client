@@ -33,7 +33,6 @@ import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import pause from '@helpers/schedulers/pause';
 import createSerializedQueue from '@helpers/createSerializedQueue';
 import type {State} from '@config/state';
-import {buildEmailVcard, decodeIdentityEmail, encodeEmailPhone, getPeerEmail, isEmailIdentityServer, isEmailSignupStandInPhone, isFullEmailQuery} from '@lib/owpengram/emailSignupPhone';
 
 export type User = MTUser.user;
 const TOP_PEER_TYPES = ['correspondents', 'bots_inline', 'bots_app', 'bots_guestchat'] as const;
@@ -549,27 +548,16 @@ export class AppUsersManager extends AppManager {
       return '';
     }
 
-    // * an email server sends a peer's email as their encoded `phone`: they are found by the email, as by
-    // * a number, and by its parts (release/EMAIL_IDENTITY_CONTRACT.md, v2); a number never holds a letter,
-    // * so a phone server's are as they were
-    const email = decodeIdentityEmail(user.phone, this.getStandInPrefixes());
     const arr: string[] = [
       user.first_name,
       user.last_name,
-      ...(email ? [email, email.replace(/[@.\-_+]+/g, ' ')] : [user.phone]),
+      user.phone,
       ...getPeerActiveUsernames(user),
       // user.pFlags.self ? I18n.format('SavedMessages', true) : '',
       user.pFlags.self ? 'Saved Messages' : ''
     ];
 
     return arr.filter(Boolean).join(' ');
-  }
-
-  /** The stand-in prefixes of the account's server, as far as its app config is known yet */
-  private getStandInPrefixes(): string[] | undefined {
-    const appConfig = this.apiManager.getAppConfig();
-    const prefixes = appConfig instanceof Promise ? undefined : appConfig?.email_signup_phone_prefixes?.filter(Boolean);
-    return prefixes?.length ? prefixes : undefined;
   }
 
   public getContacts(query?: string, includeSaved = false, sortBy: 'name' | 'online' | 'none' | 'rating' = 'name') {
@@ -890,7 +878,6 @@ export class AppUsersManager extends AppManager {
 
       const wasContact = !!oldUser.pFlags.contact;
       const newContact = !!user.pFlags.contact;
-      const changedSearchText = changedTitle || oldUser.phone !== user.phone;
 
       const storiesCallback = this.appStoriesManager.saveApiPeerStories(user, oldUser);
       // History/profile responses often repeat the same user. Keep mirroring the normalized
@@ -905,9 +892,6 @@ export class AppUsersManager extends AppManager {
 
       if(wasContact !== newContact) {
         this.onContactUpdated(userId, newContact, wasContact);
-      } else if(changedSearchText && this.contactsList.has(userId)) {
-        // * a contact is found by what they are called now, and by an email they let be seen later
-        this.contactsIndex.indexObject(userId, this.getUserSearchText(userId));
       }
 
       storiesCallback?.();
@@ -1157,32 +1141,15 @@ export class AppUsersManager extends AppManager {
     };
   }
 
-  public async getContactMediaInput(id: UserId): Promise<InputMedia.inputMediaContact> {
+  public getContactMediaInput(id: UserId): InputMedia.inputMediaContact {
     const user = this.getUser(id);
-    let phone = user.phone;
-    let vcard = '';
-    // * on a server that identifies people by email, a stand-in number of someone else never
-    // * leaves the app; the own one still goes, and the server turns it into the own email.
-    // * Someone else's email goes as the vCard's EMAIL, with no number
-    // * (release/EMAIL_IDENTITY_CONTRACT.md, v2)
-    if(id !== this.userId) {
-      const appConfig = await this.apiManager.getAppConfig();
-      const email = getPeerEmail(appConfig, phone);
-      if(email) {
-        vcard = buildEmailVcard(user.first_name, user.last_name, email);
-      }
-
-      if(isEmailSignupStandInPhone(appConfig, phone)) {
-        phone = '';
-      }
-    }
 
     return {
       _: 'inputMediaContact',
       first_name: user.first_name,
       last_name: user.last_name,
-      phone_number: phone,
-      vcard,
+      phone_number: user.phone,
+      vcard: '',
       user_id: id
     };
   }
@@ -1268,18 +1235,6 @@ export class AppUsersManager extends AppManager {
     return this.apiManager.invokeApi('contacts.importContacts', {
       contacts: inputContacts
     }).then((importedContactsResult) => {
-      // * whoever was imported is a contact now, as stock treats them, even when a server leaves
-      // * `contact` out: Edit Contact instead of Add, and in the list at once. Someone added by their
-      // * email always sees it, as Telegram shows the number one saved (release/EMAIL_IDENTITY_CONTRACT.md, v2)
-      const phonesByClientId = new Map(inputContacts.map((contact) => [contact.client_id, (contact as InputContact.inputPhoneContact).phone]));
-      importedContactsResult.imported.forEach(({user_id, client_id}) => {
-        const user = importedContactsResult.users.find((it) => it.id === user_id) as MTUser.user;
-        if(user?._ !== 'user') return;
-        (user.pFlags ??= {}).contact = true;
-        const phone = phonesByClientId.get(client_id);
-        if(!user.phone && decodeIdentityEmail(phone)) user.phone = phone;
-      });
-
       this.saveApiUsers(importedContactsResult.users);
 
       const userIds = importedContactsResult.imported.map((importedContact) => {
@@ -1507,24 +1462,7 @@ export class AppUsersManager extends AppManager {
     });
   } */
   // * `filter` asks the server for channels or bots only (both at once are not supported)
-  public async searchContacts(query: string, limit = 20, filter?: 'broadcasts' | 'bots') {
-    const result = await this.searchContactsOnServer(query, limit, filter);
-    // * an email server finds a person by their whole email: asked of resolvePhone as well, encoded, in
-    // * case contacts.search does not match it (release/EMAIL_IDENTITY_CONTRACT.md, v2)
-    if(filter || !isFullEmailQuery(query) || !isEmailIdentityServer(await this.apiManager.getAppConfig())) {
-      return result;
-    }
-
-    const user = await this.resolvePhone(encodeEmailPhone(query)).catch((): undefined => undefined);
-    const peerId = user?._ === 'user' && !user.pFlags.self ? user.id.toPeerId(false) : undefined;
-    if(peerId && !result.my_results.includes(peerId) && !result.results.includes(peerId)) {
-      (user.pFlags.contact ? result.my_results : result.results).unshift(peerId);
-    }
-
-    return result;
-  }
-
-  private searchContactsOnServer(query: string, limit = 20, filter?: 'broadcasts' | 'bots') {
+  public searchContacts(query: string, limit = 20, filter?: 'broadcasts' | 'bots') {
     // handle 't.me/username' as 'username'
     const entities = parseEntities(query);
     if(entities.length && entities[0].length === query.trim().length && entities[0]._ === 'messageEntityUrl') {

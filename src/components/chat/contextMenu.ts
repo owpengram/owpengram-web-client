@@ -86,8 +86,7 @@ import createSubmenuTrigger, {CreateSubmenuArgs} from '@components/createSubmenu
 import noop from '@helpers/noop';
 import {isSensitive} from '@helpers/restrictions';
 import {hasSensitiveSpoiler} from '@components/wrappers/mediaSpoiler';
-import {appState, useIsFrozen} from '@stores/appState';
-import {isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
+import {useIsFrozen} from '@stores/appState';
 import prepareTextWithEntitiesForCopying from '@helpers/prepareTextWithEntitiesForCopying';
 import {runWithHotReloadGuard} from '@lib/solidjs/runWithHotReloadGuard';
 import {PartialByKeys} from '@types';
@@ -1605,9 +1604,7 @@ export default class ChatContextMenu {
 
   private getContactPhone() {
     const media = (this.message as Message.message)?.media;
-    const phone = media?._ === 'messageMediaContact' ? media.phone_number : undefined;
-    // * an email server's stand-in number is never copied (release/EMAIL_IDENTITY_CONTRACT.md)
-    return isEmailSignupStandInPhone(appState.appConfig, phone) ? undefined : phone;
+    return media?._ === 'messageMediaContact' ? media.phone_number : undefined;
   }
 
   /**

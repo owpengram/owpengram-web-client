@@ -52,7 +52,6 @@ import {formatDate, ONE_DAY} from '@helpers/date';
 import createTopbarCall, {showOngoingCall, TopbarCallController} from '@components/topbarCall';
 import confirmationPopup from '@components/confirmationPopup';
 import requestPhone from '@components/requestPhone';
-import {getOwnIdentityEmail} from '@lib/owpengram/emailSignupPhone';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
@@ -1528,21 +1527,9 @@ export class AppImManager extends EventListenerBase<{
           checked: true
         } : undefined;
 
-        // * OwpenGram Login on a server that identifies people by email: the site asking for the phone gets
-        // * the email instead, and only when this is ticked (release/EMAIL_IDENTITY_CONTRACT.md). Elsewhere
-        // * the option is not offered, as before
-        const appConfig = urlAuthResult.pFlags.request_phone_number ? await managers.apiManager.getAppConfig() : undefined;
-        const ownEmail = getOwnIdentityEmail(appConfig);
-        const shareEmailCheckbox: PopupPeerCheckboxOptions = ownEmail ? {
-          text: 'EmailIdentity.UrlAuthShareEmail',
-          textArgs: [ownEmail],
-          checked: false
-        } : undefined;
-
         const checkboxes: PopupPeerCheckboxOptions[] = [
           logInCheckbox,
-          allowMessagesCheckbox,
-          shareEmailCheckbox
+          allowMessagesCheckbox
         ];
 
         const confirmationPromise = confirmationPopup({
@@ -1555,26 +1542,18 @@ export class AppImManager extends EventListenerBase<{
           checkboxes: checkboxes.filter(Boolean)
         });
 
-        const dependentCheckboxes = [allowMessagesCheckbox, shareEmailCheckbox].filter(Boolean);
-        if(dependentCheckboxes.length) {
+        if(allowMessagesCheckbox) {
           logInCheckbox.checkboxField.input.addEventListener('change', () => {
             const disabled = !logInCheckbox.checkboxField.checked;
-            dependentCheckboxes.forEach((checkbox) => {
-              checkbox.checkboxField.toggleDisability(disabled);
+            allowMessagesCheckbox.checkboxField.toggleDisability(disabled);
 
-              if(disabled) {
-                checkbox.checkboxField.checked = false;
-              }
-            });
+            if(disabled) {
+              allowMessagesCheckbox.checkboxField.checked = false;
+            }
           });
         }
 
-        const checked = await confirmationPromise;
-        const [logInChecked] = checked;
-        // * the answers come in the order of the checkboxes shown
-        const shown = checkboxes.filter(Boolean);
-        const allowMessagesChecked = allowMessagesCheckbox ? checked[shown.indexOf(allowMessagesCheckbox)] : undefined;
-        const shareEmailChecked = shareEmailCheckbox ? checked[shown.indexOf(shareEmailCheckbox)] : undefined;
+        const [logInChecked, allowMessagesChecked] = await confirmationPromise;
 
         if(!logInChecked) {
           safeWindowOpen(url);
@@ -1586,8 +1565,7 @@ export class AppImManager extends EventListenerBase<{
           peerId,
           mid,
           buttonId,
-          allowMessagesChecked,
-          shareEmailChecked
+          allowMessagesChecked
         );
 
         return onUrlAuthResult(result);

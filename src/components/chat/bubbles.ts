@@ -198,9 +198,6 @@ import parseVcard, {isVcardPhoneType} from '@helpers/parseVcard';
 import showContactDetailsPopup from '@components/popups/contactDetails';
 import {copyPhoneNumber} from '@helpers/copyContact';
 import showCreateContactPopup from '@components/popups/createContact';
-import addContactByUserId from '@components/addContact';
-import {appState} from '@stores/appState';
-import {getPeerEmail, isEmailIdentityServer, isEmailSignupStandInPhone} from '@lib/owpengram/emailSignupPhone';
 import wrapPeerColorPattern from '@components/wrappers/peerColorPattern';
 import showTooltip from '@components/tooltip';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
@@ -13105,23 +13102,15 @@ export default class ChatBubbles {
     timeSpan: HTMLElement,
     middleware: Middleware
   }) {
-    const {user_id: userId} = contact;
+    const {user_id: userId, phone_number: phone} = contact;
     const peer = userId ? apiManagerProxy.getUser(userId) : undefined;
     const user = peer?._ === 'user' ? peer : undefined;
-    // * on a server that identifies people by email a stand-in number is never shown, copied or added
-    // * by: the contact goes by the email of its vCard and is added by its user id
-    // * (release/EMAIL_IDENTITY_CONTRACT.md)
-    const appConfig = appState.appConfig;
-    const byEmail = isEmailIdentityServer(appConfig);
-    const withoutStandIn = (value: string) => isEmailSignupStandInPhone(appConfig, value) ? '' : value;
-    const phone = withoutStandIn(contact.phone_number);
-    const userPhone = withoutStandIn(user?.phone);
     const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ').trim();
     // * someone not on Telegram has no colour of their own, so it comes from their name
     const colorPeerId = (userId || getFakeUserIdForJustName(fullName)).toPeerId();
-    const vcardItems = parseVcard(contact.vcard).filter((item) => !isVcardPhoneType(item.type) || !isEmailSignupStandInPhone(appConfig, item.value));
-    const formatContactPhone = makeContactPhoneFormatter([userPhone, userId && phone], this.myCountryCode);
-    const ownPhone = userPhone || phone;
+    const vcardItems = parseVcard(contact.vcard);
+    const formatContactPhone = makeContactPhoneFormatter([user?.phone, userId && phone], this.myCountryCode);
+    const ownPhone = user?.phone || phone;
     const phoneText = ownPhone ? formatContactPhone(ownPhone) : undefined;
 
     // * Under the name, as iOS lists them (ChatMessageContactBubbleContentNode): every phone of the
@@ -13130,13 +13119,9 @@ export default class ChatBubbles {
     const organization = vcardItems.find((item) => item.type === 'organization')?.value;
     const displayName = fullName || organization;
     const vcardPhones = vcardItems.filter((item) => isVcardPhoneType(item.type)).map((item) => formatContactPhone(item.value));
-    // * an email server's contact goes by their email, from the card or else the one they let me see
-    const vcardEmails = vcardItems.filter((item) => item.type === 'email').map((item) => item.value);
-    const userEmail = user && !user.pFlags.self ? getPeerEmail(appConfig, user.phone) : undefined;
     const infoLines = [
       ...(vcardPhones.length ? vcardPhones : phoneText ? [phoneText] : []),
-      ...vcardEmails,
-      ...(userEmail && !vcardEmails.some((email) => email.toLowerCase() === userEmail) ? [userEmail] : []),
+      ...vcardItems.filter((item) => item.type === 'email').map((item) => item.value),
       ...(organization && organization !== displayName ? [organization] : [])
     ].slice(0, 5);
 
@@ -13147,13 +13132,11 @@ export default class ChatBubbles {
       });
     };
     const showDetails = () => showContactDetailsPopup(vcardItems, formatContactPhone);
-    const addContact = () => byEmail ?
-      addContactByUserId(userId.toPeerId(), hotReloadGuard.appSidebarRight) :
-      showCreateContactPopup({
-        firstName: contact.first_name,
-        lastName: contact.last_name,
-        phone
-      });
+    const addContact = () => showCreateContactPopup({
+      firstName: contact.first_name,
+      lastName: contact.last_name,
+      phone
+    });
     const copyPhone = () => copyPhoneNumber(phoneText);
 
     // * The box itself shows the vCard when there is one, as tdesktop's does; otherwise it opens

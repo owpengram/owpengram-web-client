@@ -28,7 +28,6 @@ import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId'
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import {appState, useAppConfig} from '@stores/appState';
-import {getIdentityPhone} from '@lib/owpengram/emailSignupPhone';
 import {useCommunity, useCommunityFull} from '@stores/communities';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import usePeerTranslation from '@hooks/usePeerTranslation';
@@ -725,7 +724,7 @@ PeerProfile.PinnedMusic = () => {
 
 PeerProfile.Phone = () => {
   const context = useContext(PeerProfileContext);
-  const {i18n, rootScope, toastNew} = useHotReloadGuard();
+  const {i18n, rootScope} = useHotReloadGuard();
   const appConfig = useAppConfig();
 
   const phoneDetails = createMemo(() => {
@@ -745,18 +744,6 @@ PeerProfile.Phone = () => {
       return {phone, isAnonymous: false, isEmail: true, formatted: accountEmail};
     }
 
-    // * on an email server someone's `phone` is their encoded email, shown as their email where the number
-    // * would be (decoded first), or a stand-in, meaningless to people and not shown
-    // * (release/EMAIL_IDENTITY_CONTRACT.md, v2)
-    const identity = getIdentityPhone(appConfig, phone);
-    if(identity?.kind === 'email') {
-      return {phone, isAnonymous: false, isEmail: true, formatted: identity.email};
-    }
-
-    if(identity?.kind === 'stand-in') {
-      return;
-    }
-
     return {
       phone,
       isAnonymous: appConfig.fragment_prefixes?.some((prefix) => phone.startsWith(prefix)) ?? false,
@@ -765,16 +752,7 @@ PeerProfile.Phone = () => {
     };
   });
 
-  const copyPhone = () => {
-    const {isEmail, formatted} = phoneDetails();
-    if(!isEmail) {
-      copyPhoneNumber(formatted);
-      return;
-    }
-
-    copyTextToClipboard(formatted);
-    toastNew({langPackKey: 'TextCopied'});
-  };
+  const copyPhone = () => copyPhoneNumber(phoneDetails().formatted);
 
   // an anonymous number tells who bought it, as tdesktop does
   const onClick = () => {
@@ -790,7 +768,7 @@ PeerProfile.Phone = () => {
         contextMenu={{
           buttons: [{
             icon: 'copy',
-            text: phoneDetails()?.isEmail ? 'Text.Context.Copy.Email' : 'Text.CopyLabel_PhoneNumber',
+            text: 'Text.CopyLabel_PhoneNumber',
             onClick: copyPhone
           }, {
             icon: 'info',
@@ -808,7 +786,7 @@ PeerProfile.Phone = () => {
           }]
         }}
       >
-        <Row.Icon icon={phoneDetails().isEmail ? 'email_filled' : 'phone_filled'} />
+        <Row.Icon icon="phone_filled" />
         {/* a phone number reads left to right in any language */}
         <Row.Title><span dir="ltr">{phoneDetails().formatted}</span></Row.Title>
         <Row.Subtitle>{phoneDetails().isEmail ? i18n('ContactDetails.Email') : i18n(phoneDetails().isAnonymous ? 'AnonymousNumber' : 'Phone')}</Row.Subtitle>

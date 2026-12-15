@@ -29,8 +29,7 @@ export default class AppSeamlessLoginManager extends AppManager {
     });
   }
 
-  /** `sharePhoneNumber`: on an OwpenGram email server the site gets the account's email instead */
-  public acceptUrlAuth(url: string, peerId?: PeerId, mid?: number, buttonId?: number, writeAllowed?: boolean, sharePhoneNumber?: boolean) {
+  public acceptUrlAuth(url: string, peerId?: PeerId, mid?: number, buttonId?: number, writeAllowed?: boolean) {
     if(
       peerId &&
       mid &&
@@ -47,8 +46,7 @@ export default class AppSeamlessLoginManager extends AppManager {
       msg_id: mid ? getServerMessageId(mid) : undefined,
       peer: peerId ? this.appPeersManager.getInputPeerById(peerId) : undefined,
       url,
-      write_allowed: writeAllowed,
-      share_phone_number: sharePhoneNumber
+      write_allowed: writeAllowed
     }).then((urlAuthResult) => {
       return urlAuthResult as Exclude<UrlAuthResult, UrlAuthResult.urlAuthResultRequest>;
     });

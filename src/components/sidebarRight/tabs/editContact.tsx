@@ -14,8 +14,6 @@ import toggleDisability from '@helpers/dom/toggleDisability';
 import {renderComponent} from '@helpers/solid/renderComponent';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
-import {getPeerEmail, isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
-import {copyTextToClipboard} from '@helpers/clipboard';
 import Section from '@components/section';
 import {wrapSolidComponent} from '@helpers/solid/wrapSolidComponent';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -36,13 +34,10 @@ const EditContact: Component = () => {
   promiseCollector.collect((async() => {
     const userId = peerId.toUserId();
     tab.container.classList.add('edit-peer-container', 'edit-contact-container');
-    const [isContact, privacy, appConfig] = await Promise.all([
+    const [isContact, privacy] = await Promise.all([
       tab.managers.appUsersManager.isContact(userId),
-      tab.managers.appPrivacyManager.getPrivacy('inputPrivacyKeyPhoneNumber'),
-      tab.managers.apiManager.getAppConfig()
+      tab.managers.appPrivacyManager.getPrivacy('inputPrivacyKeyPhoneNumber')
     ]);
-    // * a server that identifies people by email has no numbers to show or share
-    const byEmail = isEmailIdentityServer(appConfig);
     const isNew = !isContact;
     tab.title.replaceChildren(i18n(isNew ? 'AddContactTitle' : 'Edit'));
 
@@ -239,22 +234,6 @@ const EditContact: Component = () => {
         tab.scrollable.append(div, profileNameDiv, profileSubtitleDiv);
         rowsContainer = document.createElement('div');
 
-        // * on an email server the person's email stands where stock shows the number: read-only, a tap
-        // * copies it (release/EMAIL_IDENTITY_CONTRACT.md, v2)
-        const peerEmail = getPeerEmail(appConfig, (await tab.managers.appUsersManager.getUser(userId)).phone);
-        const EmailRow = () => peerEmail && (
-          <Row
-            clickable={() => {
-              copyTextToClipboard(peerEmail);
-              toastNew({langPackKey: 'TextCopied'});
-            }}
-          >
-            <Row.Icon icon="email_filled" />
-            <Row.Title><span dir="ltr">{peerEmail}</span></Row.Title>
-            <Row.Subtitle>{i18n('ContactDetails.Email')}</Row.Subtitle>
-          </Row>
-        );
-
         if(!isNew) {
           const enabled = !(await tab.managers.appNotificationsManager.isPeerLocalMuted({peerId, respectType: false}));
           notificationsSignal[1](enabled);
@@ -263,7 +242,6 @@ const EditContact: Component = () => {
             element: rowsContainer,
             Component: () => (
               <>
-                <EmailRow />
                 <Row>
                   <Row.CheckboxFieldToggle>
                     <CheckboxFieldTsx
@@ -294,14 +272,7 @@ const EditContact: Component = () => {
           });
         } else {
           const user = await tab.managers.appUsersManager.getUser(userId);
-          // * an email server's numbers (stand-ins, or none at all) mean nothing to people: no phone row,
-          // * the email when the person's is known
-          if(byEmail) renderComponent({
-            element: rowsContainer,
-            Component: EmailRow,
-            middleware: tab.middlewareHelper.get()
-          });
-          else renderComponent({
+          renderComponent({
             element: rowsContainer,
             Component: () => (
               <Row>
@@ -351,7 +322,6 @@ const EditContact: Component = () => {
         </Section>
       ), tab.middlewareHelper.get()));
     } else if(
-      !byEmail &&
       privacy.some((privacyRule) => privacyRule._ === 'privacyValueDisallowAll') &&
       !privacy.some((privacyRule) => privacyRule._ === 'privacyValueAllowUsers' && privacyRule.users.includes(userId))
     ) {

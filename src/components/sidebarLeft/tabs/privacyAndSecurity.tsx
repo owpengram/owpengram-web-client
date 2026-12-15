@@ -35,7 +35,6 @@ import {renderComponent} from '@helpers/solid/renderComponent';
 import type {AppPrivacyLastSeenTab} from '@components/solidJsTabs/tabs';
 import {hotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
 import toastError from '@components/toastError';
-import {isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
 
 const PrivacyAndSecurity: Component = () => {
   const [tab] = useSuperTab<typeof AppPrivacyAndSecurityTab>();
@@ -375,22 +374,9 @@ const PrivacyAndSecurity: Component = () => {
           });
         };
 
-        // * on a server that identifies people by email the email plays the number's part
-        // * (release/EMAIL_IDENTITY_CONTRACT.md, v2): an "Email" row for who can see it, and a row of its
-        // * own for who can find the account by it -- each says what its own key is set to, so "Nobody"
-        // * on one never hides "Everybody" on the other
-        if(isEmailIdentityServer(await p.appConfig)) {
-          addRow('inputPrivacyKeyPhoneNumber', i18n('EmailIdentity.PrivacyEmail'), () => {
-            tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
-          });
-          addRow('inputPrivacyKeyAddedByPhone', i18n('EmailIdentity.PrivacyFindByEmail'), () => {
-            tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyFindByEmailTab).open();
-          });
-        } else {
-          addRow('inputPrivacyKeyPhoneNumber', i18n('PrivacyPhoneTitle'), () => {
-            tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
-          });
-        }
+        addRow('inputPrivacyKeyPhoneNumber', i18n('PrivacyPhoneTitle'), () => {
+          tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
+        });
         addRow('inputPrivacyKeyStatusTimestamp', i18n('LastSeenTitle'), () => {
           openTabWithGlobalPrivacy(hotReloadGuard.tabs.AppPrivacyLastSeenTab, 'inputPrivacyKeyStatusTimestamp');
         });

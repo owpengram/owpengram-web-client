@@ -16,7 +16,7 @@ function setup() {
   const manager = new AppUsersManager();
   const invokeApi = vi.fn();
   Object.assign(manager, {
-    apiManager: {invokeApi, getAppConfig: () => ({})},
+    apiManager: {invokeApi},
     appStateManager: {pushToState: vi.fn()},
     peersStorage: {requestPeer: vi.fn(), releasePeer: vi.fn()},
     rootScope: {myId: (1 as UserId).toPeerId(false)}

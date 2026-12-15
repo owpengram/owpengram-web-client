@@ -31,14 +31,10 @@ export interface MTAppConfig {
   ringtone_size_max?:                        number;
   ringtone_saved_count_max?:                 number;
   premium_purchase_blocked?:                 boolean;
-  /** owpengram-server: what identifies a person there, "email" or "phone" (absent: email when email_signup_enabled). */
-  owpengram_identity?:                       string,
   /** owpengram-server: logging in with an email address instead of a phone number. */
   email_signup_enabled?:                     boolean,
   /** owpengram-server: the email this account signed up with (its phone is a random display number). */
   owpengram_account_email?:                  string,
-  /** owpengram-server: the prefixes of email-signup accounts' random display numbers ("888" by default). */
-  email_signup_phone_prefixes?:              string[],
   /** owpengram-server: allow login with email for existing accounts. */
   login_email_enabled?:                      boolean,
   /** owpengram-server: require login email setup before signing in. */

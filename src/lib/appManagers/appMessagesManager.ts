@@ -4608,11 +4608,11 @@ export class AppMessagesManager extends AppManager {
     });
   }
 
-  public async sendContact({peerId, threadId, contactPeerId, monoforumThreadId, confirmedPaymentResult}: SendContactArgs) {
+  public sendContact({peerId, threadId, contactPeerId, monoforumThreadId, confirmedPaymentResult}: SendContactArgs) {
     return this.sendOther({
       peerId,
       threadId,
-      inputMedia: await this.appUsersManager.getContactMediaInput(contactPeerId),
+      inputMedia: this.appUsersManager.getContactMediaInput(contactPeerId),
       replyToMonoforumPeerId: monoforumThreadId,
       confirmedPaymentResult
     });
