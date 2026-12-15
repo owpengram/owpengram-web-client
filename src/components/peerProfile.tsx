@@ -21,6 +21,7 @@ import classNames from '@helpers/string/classNames';
 import Row from '@components/rowTsx';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
 import {copyTextToClipboard} from '@helpers/clipboard';
+import {toastNew} from '@components/toast';
 import {copyPeerId, copyPhoneNumber, copyUsername} from '@helpers/copyContact';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import anchorCopy from '@helpers/dom/anchorCopy';
@@ -820,6 +821,40 @@ PeerProfile.Username = () => {
           getUsernamesAlso(context.peerId, context.peer as User.user, usernames()) || i18n('Username')
         }</Row.Subtitle>
         <PeerProfile.QrButton />
+      </Row>
+    </Show>
+  );
+};
+
+// * OwpenGram: the account's own login email, next to the username as the mobile apps show it.
+// * Only on the owner's own profile: the server sends owpengram_account_email to the account itself only
+PeerProfile.OwnEmail = () => {
+  const context = useContext(PeerProfileContext);
+  const {i18n, rootScope} = useHotReloadGuard();
+  const appConfig = useAppConfig();
+
+  const email = createMemo(() => context.peerId === rootScope.myId ? appConfig.owpengram_account_email : undefined);
+
+  const copyEmail = () => {
+    copyTextToClipboard(email());
+    toastNew({langPackKey: 'TextCopied'});
+  };
+
+  return (
+    <Show when={email()}>
+      <Row
+        clickable={copyEmail}
+        contextMenu={{
+          buttons: [{
+            icon: 'copy',
+            text: 'Copy',
+            onClick: copyEmail
+          }]
+        }}
+      >
+        <Row.Icon icon="email_filled" />
+        <Row.Title><span dir="ltr">{email()}</span></Row.Title>
+        <Row.Subtitle>{i18n('ContactDetails.Email')}</Row.Subtitle>
       </Row>
     </Show>
   );
@@ -2065,6 +2100,7 @@ PeerProfile.MainSection = () => {
     <Show when={!(context.isBotforum && context.threadId)}>
       <PeerProfile.Phone />
       <PeerProfile.Username />
+      <PeerProfile.OwnEmail />
       <PeerProfile.Location />
       <PeerProfile.Bio />
       <PeerProfile.PeerId />
