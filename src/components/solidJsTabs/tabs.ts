@@ -579,6 +579,13 @@ export const AppPrivacyPhoneNumberTab =
     getComponentModule: () => import('../sidebarLeft/tabs/privacy/phoneNumber')
   });
 
+// * email servers only: who can find the account by its email (privacyKeyAddedByPhone there)
+export const AppPrivacyFindByEmailTab =
+  scaffoldSolidJSTabEventable({
+    title: 'EmailIdentity.PrivacyFindByEmail',
+    getComponentModule: () => import('../sidebarLeft/tabs/privacy/findByEmail')
+  });
+
 type AppPrivacyGlobalTabEvents = {
   privacy: (globalPrivacy: Promise<GlobalPrivacySettings>) => void
 };

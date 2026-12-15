@@ -375,12 +375,16 @@ const PrivacyAndSecurity: Component = () => {
           });
         };
 
-        // * on a server that identifies people by email the email plays the number's part: an "Email" row
-        // * for who can see it, whose tab also says who can find the account by it
-        // * (release/EMAIL_IDENTITY_CONTRACT.md, v2)
+        // * on a server that identifies people by email the email plays the number's part
+        // * (release/EMAIL_IDENTITY_CONTRACT.md, v2): an "Email" row for who can see it, and a row of its
+        // * own for who can find the account by it -- each says what its own key is set to, so "Nobody"
+        // * on one never hides "Everybody" on the other
         if(isEmailIdentityServer(await p.appConfig)) {
           addRow('inputPrivacyKeyPhoneNumber', i18n('EmailIdentity.PrivacyEmail'), () => {
             tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyPhoneNumberTab).open();
+          });
+          addRow('inputPrivacyKeyAddedByPhone', i18n('EmailIdentity.PrivacyFindByEmail'), () => {
+            tab.slider.createTab(hotReloadGuard.tabs.AppPrivacyFindByEmailTab).open();
           });
         } else {
           addRow('inputPrivacyKeyPhoneNumber', i18n('PrivacyPhoneTitle'), () => {

@@ -18,9 +18,9 @@ const PrivacyPhoneNumber: Component = () => {
 
   promiseCollector.collect((async() => {
     // * a server that identifies people by email: the email plays the number's part
-    // * (release/EMAIL_IDENTITY_CONTRACT.md, v2) -- who can see it (privacyKeyPhoneNumber there), and who
-    // * can find the account by it (privacyKeyAddedByPhone). Both always shown: finding by an email is a
-    // * lookup of its own, not something that follows from seeing it
+    // * (release/EMAIL_IDENTITY_CONTRACT.md, v2) -- here only who can see it (privacyKeyPhoneNumber there).
+    // * Who can find the account by it (privacyKeyAddedByPhone) has a row and a screen of its own
+    // * (privacy/findByEmail.tsx), so this screen's choice is never read as covering both
     if(isEmailIdentityServer(await tab.managers.apiManager.getAppConfig())) {
       tab.title.replaceChildren(i18n('EmailIdentity.PrivacyEmail'));
       const seeCaption: LangPackKey = 'EmailIdentity.PrivacySeeEmailInfo';
@@ -30,18 +30,6 @@ const PrivacyPhoneNumber: Component = () => {
         inputKey: 'inputPrivacyKeyPhoneNumber',
         captions: [seeCaption, seeCaption, seeCaption],
         exceptionTexts: ['PrivacySettingsController.NeverShare', 'PrivacySettingsController.AlwaysShare'],
-        appendTo: tab.scrollable,
-        managers: tab.managers
-      });
-
-      const findCaption: LangPackKey = 'EmailIdentity.PrivacyFindByEmailInfo';
-      new PrivacySection({
-        tab,
-        title: 'EmailIdentity.PrivacyFindByEmailTitle',
-        inputKey: 'inputPrivacyKeyAddedByPhone',
-        captions: [findCaption, findCaption, ''],
-        noExceptions: true,
-        skipTypes: [PrivacyType.Nobody],
         appendTo: tab.scrollable,
         managers: tab.managers
       });
