@@ -565,6 +565,7 @@ const lang = {
   'EmailIdentity.PrivacyFindByEmail': 'Find Me by Email',
   'EmailIdentity.PrivacyFindByEmailInfo': 'Who can find you by searching your full email address.',
   'EmailIdentity.UrlAuthShareEmail': 'Share my email (%s)',
+  'EmailIdentity.ContactEmailPrivate': '%s keeps their email private, so there is nothing to share.',
   'LiteMode.Key.chat.Title': 'Chat Animations',
   'LiteMode.Key.chat_background.Title': 'Wallpaper rotation',
   'LiteMode.Key.chat_spoilers.Title': 'Animated spoiler effect',

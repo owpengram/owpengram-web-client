@@ -6,11 +6,13 @@ import rootScope from '@lib/rootScope';
 import {bindManagersToSession} from '@lib/accounts/bindManagersToAccount';
 import {hotReloadGuard} from '@lib/solidjs/hotReloadGuardProvider';
 import {getPeerEmail, isEmailIdentityServer} from '@lib/owpengram/emailSignupPhone';
+import {toastNew} from '@components/toast';
 
 /**
  * A contact of mine with a phone number can be sent on to another chat. On a server that identifies
- * people by email, a contact whose email I can see, sent as a vCard with the EMAIL and no number
- * (release/EMAIL_IDENTITY_CONTRACT.md, v2); one with only a stand-in is not, as when Telegram hides a number.
+ * people by email, a contact whose email I can see is sent as a vCard with the EMAIL and no number
+ * (release/EMAIL_IDENTITY_CONTRACT.md, v2); a contact whose email is private keeps the action too, so it
+ * doesn't vanish, and `shareContact` explains there is nothing to share.
  */
 export async function canShareContact(contactPeerId: PeerId) {
   const managers = bindManagersToSession(rootScope.managers);
@@ -23,15 +25,31 @@ export async function canShareContact(contactPeerId: PeerId) {
     managers.appPeersManager.isContact(contactPeerId),
     managers.appUsersManager.getUser(contactPeerId.toUserId())
   ]);
-  if(!isContact || !user.phone) {
+  if(!isContact) {
     return false;
   }
 
-  return isEmailIdentityServer(appConfig) ? !!getPeerEmail(appConfig, user.phone) : true;
+  return isEmailIdentityServer(appConfig) ? true : !!user.phone;
 }
 
-/** Sends the contact to a chat picked for it and opens that chat. */
-export default function shareContact(contactPeerId: PeerId) {
+/**
+ * Sends the contact to a chat picked for it and opens that chat. On an email server a contact whose
+ * email is private has nothing to put in the card: a toast says so and nothing is sent.
+ */
+export default async function shareContact(contactPeerId: PeerId) {
+  const managers = bindManagersToSession(rootScope.managers);
+  const [appConfig, user] = await Promise.all([
+    managers.apiManager.getAppConfig(),
+    managers.appUsersManager.getUser(contactPeerId.toUserId())
+  ]);
+  if(isEmailIdentityServer(appConfig) && !getPeerEmail(appConfig, user?.phone || '')) {
+    toastNew({
+      langPackKey: 'EmailIdentity.ContactEmailPrivate',
+      langPackArguments: [new PeerTitle({peerId: contactPeerId}).element]
+    });
+    return;
+  }
+
   showSharingPickerPopup({
     onSelect: async(chosen) => {
       const {peerId, threadId, monoforumThreadId} = chosen[0];
