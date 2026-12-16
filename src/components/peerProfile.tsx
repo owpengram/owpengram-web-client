@@ -20,6 +20,7 @@ import pause from '@helpers/schedulers/pause';
 import classNames from '@helpers/string/classNames';
 import Row from '@components/rowTsx';
 import formatUserPhone from '@components/wrappers/formatUserPhone';
+import wrapCountryFlag, {ANONYMOUS_NUMBERS_ISO2, isAnonymousNumbersPhone} from '@components/wrappers/countryFlag';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import {copyPeerId, copyPhoneNumber, copyUsername} from '@helpers/copyContact';
@@ -738,9 +739,12 @@ PeerProfile.Phone = () => {
       return;
     }
 
+    // * our own anonymous "+0" numbers are no Fragment's: none of its links or popups for them
+    const isAnonymousNumber = isAnonymousNumbersPhone(phone);
     return {
       phone,
-      isAnonymous: appConfig.fragment_prefixes?.some((prefix) => phone.startsWith(prefix)) ?? false,
+      isAnonymous: !isAnonymousNumber && (appConfig.fragment_prefixes?.some((prefix) => phone.startsWith(prefix)) ?? false),
+      isAnonymousNumber,
       formatted: formatUserPhone(phone)
     };
   });
@@ -781,7 +785,13 @@ PeerProfile.Phone = () => {
       >
         <Row.Icon icon="phone_filled" />
         {/* a phone number reads left to right in any language */}
-        <Row.Title><span dir="ltr">{phoneDetails().formatted}</span></Row.Title>
+        <Row.Title>
+          <span dir="ltr">{phoneDetails().formatted}</span>
+          <Show when={phoneDetails().isAnonymousNumber}>
+            {' '}
+            {wrapCountryFlag(ANONYMOUS_NUMBERS_ISO2)}
+          </Show>
+        </Row.Title>
         <Row.Subtitle>{i18n(phoneDetails().isAnonymous ? 'AnonymousNumber' : 'Phone')}</Row.Subtitle>
       </Row>
     </Show>

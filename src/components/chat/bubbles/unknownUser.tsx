@@ -8,8 +8,7 @@ import stylesCommon from '@components/chat/bubbles/service.module.scss';
 import styles from '@components/chat/bubbles/unknownUser.module.scss';
 
 import {I18nTsx} from '@helpers/solid/i18n';
-import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
-import {getCountryEmoji} from '@vendor/emoji';
+import wrapCountryFlag from '@components/wrappers/countryFlag';
 import I18n from '@lib/langPack';
 import {monthsLocalized} from '@helpers/date';
 import {IconTsx} from '@components/iconTsx';
@@ -84,7 +83,7 @@ export function UnknownUserBubble(props: {
           <div class={/* @once */ styles.tableRight}>
             {props.peerSettings.phone_country && (
               <div class={/* @once */ styles.phoneCountry}>
-                {wrapEmojiText(getCountryEmoji(props.peerSettings.phone_country))}
+                {wrapCountryFlag(props.peerSettings.phone_country)}
                 {countryName()}
               </div>
             )}

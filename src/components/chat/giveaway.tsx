@@ -6,7 +6,7 @@ import appImManager from '@lib/appImManager';
 import I18n, {FormatterArguments, LangPackKey, i18n, join} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
-import {getCountryEmoji} from '@vendor/emoji';
+import wrapCountryFlag from '@components/wrappers/countryFlag';
 import AppSelectPeers from '@components/appSelectPeers';
 import confirmationPopup from '@components/confirmationPopup';
 import wrapLocalSticker from '@components/wrappers/localSticker';
@@ -201,7 +201,7 @@ export default function Giveaway(props: {
     const span = document.createElement('span');
     span.classList.add('bubble-giveaway-country');
     const country = I18n.countriesList.find((country) => country.iso2 === iso2);
-    span.append(wrapEmojiText(getCountryEmoji(iso2) + ' ' + (country.name || country.default_name)));
+    span.append(wrapCountryFlag(iso2), ' ', wrapEmojiText(country.name || country.default_name));
     return span;
   });
 

@@ -5,8 +5,8 @@ import getPollCountryName from '@helpers/getPollCountryName';
 import isObject from '@helpers/object/isObject';
 import {HelpCountry} from '@layer';
 import I18n, {LangPackKey} from '@lib/langPack';
-import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {getCountryEmoji} from '@vendor/emoji';
+import wrapCountryFlag, {getCountryFlagImageUrl} from '@components/wrappers/countryFlag';
 import {wrapSolidComponent} from '@helpers/solid/wrapSolidComponent';
 import showPickUserPopup from './pickUser';
 
@@ -34,7 +34,6 @@ export default function showPickCountryPopup(options: ShowPickCountryPopupOption
       const middleware = popup.selector.getRowsMiddleware();
       iso2s.forEach((iso2) => {
         const country = lastFiltered.get(iso2 as any as string);
-        const emoji = getCountryEmoji(country.iso2);
         const checkbox = popup.selector.checkbox(popup.selector.selected.has(iso2), undefined, getCountryName(country.iso2));
         const row = wrapSolidComponent(() => (
           <RowTsx
@@ -46,7 +45,7 @@ export default function showPickCountryPopup(options: ShowPickCountryPopupOption
           >
             {checkbox}
             <RowTsx.Title>
-              <span class="selector-countries-emoji">{wrapEmojiText(emoji)}</span>
+              <span class="selector-countries-emoji">{wrapCountryFlag(country.iso2)}</span>
               {' '}
               {getCountryName(country.iso2)}
             </RowTsx.Title>
@@ -94,7 +93,9 @@ export default function showPickCountryPopup(options: ShowPickCountryPopupOption
       scroll
     });
     if(isObject(ret)) {
-      ret.avatar.render({peerTitle: getCountryEmoji(iso2)});
+      // * a flag drawn as an image is no text to abbreviate, so it goes in as it is
+      if(getCountryFlagImageUrl(iso2)) ret.avatar.set({abbreviature: wrapCountryFlag(iso2)});
+      else ret.avatar.render({peerTitle: getCountryEmoji(iso2)});
     }
     return ret;
   };

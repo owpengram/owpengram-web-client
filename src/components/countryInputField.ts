@@ -7,13 +7,12 @@ import fastSmoothScroll from '@helpers/fastSmoothScroll';
 import {randomLong} from '@helpers/random';
 import {HelpCountry, HelpCountryCode} from '@layer';
 import I18n, {i18n} from '@lib/langPack';
-import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import rootScope from '@lib/rootScope';
-import {getCountryEmoji} from '@vendor/emoji';
 import InputField, {InputFieldOptions} from '@components/inputField';
 import Scrollable from '@components/scrollable';
 import appNavigationController from '@components/appNavigationController';
 import Modes from '@config/modes';
+import wrapCountryFlag, {ANONYMOUS_NUMBERS_ISO2} from '@components/wrappers/countryFlag';
 
 let countries: HelpCountry.helpCountry[];
 const setCountries = () => {
@@ -30,7 +29,7 @@ let init = () => {
   });
 };
 
-const VIRTUAL_COUNTRIES = new Set(['FT']);
+const VIRTUAL_COUNTRIES = new Set(['FT', ANONYMOUS_NUMBERS_ISO2]);
 let countryOptionsIdSeed = 0;
 
 export function filterCountries(value: string, excludeVirtual?: boolean) {
@@ -119,16 +118,16 @@ export default class CountryInputField extends InputField {
           return;
         }
 
-        const emoji = getCountryEmoji(c.iso2);
-
         const liArr: Array<HTMLLIElement> = [];
         for(let i = 0, length = Math.min(c.country_codes.length, options.noPhoneCodes ? 1 : Infinity); i < length; ++i) {
           const countryCode = c.country_codes[i];
           const li = document.createElement('li');
           li.setAttribute('role', 'option');
           li.setAttribute('aria-selected', 'false');
+          // * Fragment's and our anonymous numbers share a name, so the name cannot tell them apart
+          li.dataset.iso2 = c.iso2;
 
-          const wrapped = wrapEmojiText(emoji);
+          const wrapped = wrapCountryFlag(c.iso2);
           if(IS_EMOJI_SUPPORTED) {
             const spanEmoji = document.createElement('span');
             setInnerHTML(spanEmoji, wrapped);
@@ -344,7 +343,8 @@ export default class CountryInputField extends InputField {
     const countryCode = phoneCode && phoneCode.replace(/\D/g, '');
 
     this.value = i18n(defaultName as any);
-    this.lastCountrySelected = countries.find((c) => c.default_name === defaultName);
+    const iso2 = target.dataset.iso2;
+    this.lastCountrySelected = countries.find((c) => iso2 ? c.iso2 === iso2 : c.default_name === defaultName);
     this.lastCountryCodeSelected = countryCode && this.lastCountrySelected.country_codes.find((_countryCode) => _countryCode.country_code === countryCode);
 
     this.options.onCountryChange?.(this.lastCountrySelected, this.lastCountryCodeSelected);
