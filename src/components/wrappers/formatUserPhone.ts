@@ -15,11 +15,13 @@ export function formatSharedPhone(phone: string, defaultCountryCode?: string) {
 // * How a shared contact's numbers read. A Telegram user's number is international: their own
 // * when it is visible (Android shows "+" + user.phone), and the message's, which the server found
 // * the account by — as tdesktop reads it. Any other number can be a national one (#30681) and is
-// * read as one of the viewer's country; so is one with a trunk 0, which tdesktop leaves as it is
+// * read as one of the viewer's country; so is one with a trunk 0, which tdesktop leaves as it is,
+// * but for OwpenGram's anonymous "+0" numbers (0 and eight digits), whose code is that 0
 export function makeContactPhoneFormatter(accountPhones: string[], defaultCountryCode?: string) {
   const getDigits = (value: string) => value.replace(/\D/g, '');
   const accountDigits = accountPhones.filter(Boolean).map(getDigits);
-  return (value: string) => accountDigits.includes(getDigits(value)) && !value.trimStart().startsWith('0') ?
+  const isInternational = (value: string) => !value.trimStart().startsWith('0') || /^0[1-9]\d{7}$/.test(getDigits(value));
+  return (value: string) => accountDigits.includes(getDigits(value)) && isInternational(value) ?
     formatUserPhone(value) :
     formatSharedPhone(value, defaultCountryCode);
 }

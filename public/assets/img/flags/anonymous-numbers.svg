@@ -11,6 +11,6 @@
  <clipPath id="clipchev"><path d="M12 42 C 50 28, 100 54, 148 40 C 149.5 66, 146.5 92, 148 118 C 100 132, 50 106, 12 120 C 10.5 94, 13.5 68, 12 42 Z"/></clipPath>
 </defs>
 <path d="M12 42 C 50 28, 100 54, 148 40 C 149.5 66, 146.5 92, 148 118 C 100 132, 50 106, 12 120 C 10.5 94, 13.5 68, 12 42 Z" fill="url(#clothchev)"/>
-<g clip-path="url(#clipchev)"><polygon points="103.53,80.00 60.47,104.47 60.47,92.05 83.75,80.00" fill="url(#lochev)"/><polygon points="60.47,55.53 103.53,80.00 83.75,80.00 60.47,68.22" fill="url(#upchev)"/><rect x="0" y="0"  fill="url(#glosschev)"/></g>
+<g clip-path="url(#clipchev)"><polygon points="103.53,80.00 60.47,104.47 60.47,92.05 83.75,80.00" fill="url(#lochev)"/><polygon points="60.47,55.53 103.53,80.00 83.75,80.00 60.47,68.22" fill="url(#upchev)"/><rect x="0" y="0" width="160" height="160" fill="url(#glosschev)"/></g>
 <path d="M12 42 C 50 28, 100 54, 148 40 C 149.5 66, 146.5 92, 148 118 C 100 132, 50 106, 12 120 C 10.5 94, 13.5 68, 12 42 Z" fill="none" stroke="#B4BBC6" stroke-width="1.6" stroke-linejoin="round"/>
 </svg>
