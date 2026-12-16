@@ -37,7 +37,8 @@ export function filterCountries(value: string, excludeVirtual?: boolean) {
 
   value = value.toLowerCase();
   const filtered = countries.filter((c) => {
-    if(excludeVirtual && VIRTUAL_COUNTRIES.has(c.iso2)) {
+    // Giveaways skip Fragment only: +0 (XO) is where most OwpenGram accounts are, so it stays pickable.
+    if(excludeVirtual && c.iso2 === 'FT') {
       return false;
     }
 
