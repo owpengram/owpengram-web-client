@@ -827,13 +827,13 @@ PeerProfile.Username = () => {
 };
 
 // * OwpenGram: the account's own login email, next to the username as the mobile apps show it.
-// * Only on the owner's own profile: the server sends owpengram_account_email to the account itself only
+// * Only on the owner's own profile: the server sends owpengram_login_email to the account itself only
 PeerProfile.OwnEmail = () => {
   const context = useContext(PeerProfileContext);
   const {i18n, rootScope} = useHotReloadGuard();
   const appConfig = useAppConfig();
 
-  const email = createMemo(() => context.peerId === rootScope.myId ? appConfig.owpengram_account_email : undefined);
+  const email = createMemo(() => context.peerId === rootScope.myId ? appConfig.owpengram_login_email : undefined);
 
   const copyEmail = () => {
     copyTextToClipboard(email());

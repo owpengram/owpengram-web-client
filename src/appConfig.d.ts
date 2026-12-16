@@ -34,7 +34,7 @@ export interface MTAppConfig {
   /** owpengram-server: logging in with an email address instead of a phone number. */
   email_signup_enabled?:                     boolean,
   /** owpengram-server: the email this account signs in with; sent to the account itself only. */
-  owpengram_account_email?:                  string,
+  owpengram_login_email?:                    string,
   /** owpengram-server: allow login with email for existing accounts. */
   login_email_enabled?:                      boolean,
   /** owpengram-server: require login email setup before signing in. */
