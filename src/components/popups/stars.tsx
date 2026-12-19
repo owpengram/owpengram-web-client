@@ -500,7 +500,9 @@ export default function showStarsPopup(options: PopupStarsOptions = {}) {
     const stars = useStars(options.ton);
     const starsNeeded = createMemo(() => {
       if(!options.itemPrice) return bigInt.zero;
-      return bigInt(options.itemPrice.toString()).minus(stars());
+      // * OwpenGram: at least 1 — the whole balance can cover the price while the spend is still refused
+      // * (a pending paid reaction, the server's bought-Stars rule), and "need 0 / -5 Stars" means nothing
+      return bigInt.max(bigInt(options.itemPrice.toString()).minus(stars()), bigInt.one);
     });
     const topupOptions = createMemo(() => {
       if(options.ton) return [];
@@ -884,6 +886,14 @@ export default function showStarsPopup(options: PopupStarsOptions = {}) {
     // * topping up for a spend on a bot or a channel can be forbidden, then there's nothing to offer
     if(!options.ton && purposePeerId && appConfig.stars_spend_topup_invoice_disabled) {
       toastNew({langPackKey: 'PaymentInvoiceDisabledStarsText'});
+      setShow(false);
+      options.onCancel?.();
+      return;
+    }
+
+    // * OwpenGram: a server with no top-up options has nothing to buy the shortfall with
+    if(!options.ton && options.itemPrice && !options$?.length) {
+      toastNew({langPackKey: 'StarsPurchaseUnavailable'});
       setShow(false);
       options.onCancel?.();
       return;

@@ -909,7 +909,9 @@ export default function showPaymentPopup(options: PopupPaymentOptions): PopupPay
             await new Promise<void>((resolve, reject) => {
               hideVerification = showPaymentVerificationPopup({
                 url: paymentResult.url,
-                openPathAfter: !mediaInvoice?.extended_media,
+                // * OwpenGram: a Stars top-up's checkout ends by opening the bot that sells Stars; the
+                // * purchase it was bought for (paid media, a bot's invoice) stays where it is
+                openPathAfter: !mediaInvoice?.extended_media && inputInvoice?._ !== 'inputInvoiceStars',
                 onFinish: () => {
                   hideVerification = undefined;
                   onConfirmed();

@@ -4277,6 +4277,8 @@ const lang = {
   'StarsNotAvailableTitle': 'Not Available',
   'StarsNotAvailableText': 'Sorry, no star purchases are available from your country.',
   'StarsPurchaseUnavailable': 'Purchasing stars is not available at this time.',
+  // OwpenGram: the server's STARS_PAID_ONLY — the balance covers the price, the bought Stars in it do not
+  'Stars.PaidOnly': 'Bots and channels accept only bought Stars. Buy Stars to pay.',
   'TonNeededText': 'You can add Grams to your balance via the third-party platform Fragment.',
   'FragmentTopUp': 'Top-Up via Fragment',
   'MenuTelegramStars': 'My Stars',

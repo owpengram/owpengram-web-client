@@ -361,9 +361,12 @@ const Settings = () => {
   //    waits for the app config like the premium section does; the balance is
   //    the manager's cached answer, refreshed after the tab opens.
   const [walletAvailable, setWalletAvailable] = createSignal(false);
+  // * OwpenGram: the Stars row stays at a zero balance while Stars can be bought — it is the way to top up
+  const [starsPurchaseBlocked, setStarsPurchaseBlocked] = createSignal(true);
   promiseCollector.collect(
     Promise.resolve(apiManagerProxy.getAppConfig()).then((appConfig) => {
       setWalletAvailable(isWalletAvailable(appConfig));
+      setStarsPurchaseBlocked(!!appConfig.stars_purchase_blocked);
     })
   );
   // * "New" until four weeks after the wallet came out, by the server's clock (Android SettingsActivity)
@@ -481,10 +484,10 @@ const Settings = () => {
             <Row.Icon icon="business_filled" />
             <Row.Title>{i18n('TelegramBusiness')}</Row.Title>
           </Row>
-          <Show when={!!stars()}>
+          <Show when={!!stars() || !starsPurchaseBlocked()}>
             <Row clickable={() => hotReloadGuard.showStarsPopup()}>
               <Row.Icon icon="star_circle_filled" />
-              <Row.Title titleRight={'' + stars()} titleRightSecondary>
+              <Row.Title titleRight={'' + (stars() || 0)} titleRightSecondary>
                 {i18n('MenuTelegramStars')}
               </Row.Title>
             </Row>
