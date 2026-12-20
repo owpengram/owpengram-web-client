@@ -176,9 +176,9 @@
       font-weight: var(--font-weight-bold);
 		}
 
+    // * OwpenGram: centred for the neutral send arrow (the -3px/-1px nudge was for the Telegram-logo plane)
     .btn-send-icon-send {
-      margin-inline-start: -3px;
-      margin-bottom: -1px;
+      margin-inline-start: 2px;
       font-size: 1.375rem;
     }
 

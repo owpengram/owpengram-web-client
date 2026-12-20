@@ -10,7 +10,6 @@ import Scrollable, {ScrollableContextValue} from '@components/scrollable2';
 import Space from '@components/space';
 import debounce from '@helpers/schedulers/debounce';
 import {fastRaf} from '@helpers/schedulers';
-import classNames from '@helpers/string/classNames';
 import createMiddleware from '@helpers/solid/createMiddleware';
 import {I18nTsx} from '@helpers/solid/i18n';
 import {useObserveResize} from '@hooks/useObserveResize';
@@ -340,7 +339,7 @@ export const AiEditorPopupBodyContent = () => {
                   aria-label={I18n.format('Send', true)}
                   onClick={handleSendClick}
                 >
-                  <IconTsx class={classNames(styles.roundButtonIcon, 'icon-mirror')} icon='logo' />
+                  <IconTsx class={styles.roundButtonIcon} icon='send_filled' />
                 </Button>
                 <Show when={!isScheduled}>
                   <SelectedEffect effect={effect} />
