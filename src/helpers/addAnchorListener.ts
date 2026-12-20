@@ -37,6 +37,7 @@ type InternalLinkAnchorType =
   | 'chats'
   | 'addstyle'
   | 'contact'
+  | 'newbot'
   | 'proxy'
   | 'socks'
   | 'unknownDeepLink'

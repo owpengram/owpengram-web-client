@@ -33,7 +33,8 @@ export enum INTERNAL_LINK_TYPE {
   ADD_AI_STYLE,
   CONTACT_TOKEN,
   WALLET_SEND,
-  TON_CONNECT
+  TON_CONNECT,
+  NEW_BOT
 };
 
 export type InternalLink =
@@ -67,7 +68,8 @@ export type InternalLink =
   InternalLink.InternalLinkAddAiStyle |
   InternalLink.InternalLinkContactToken |
   InternalLink.InternalLinkWalletSend |
-  InternalLink.InternalLinkTonConnect;
+  InternalLink.InternalLinkTonConnect |
+  InternalLink.InternalLinkNewBot;
 
 export namespace InternalLink {
   export interface InternalLinkMessage {
@@ -289,6 +291,16 @@ export namespace InternalLink {
     token: string,
     free?: string // a code that removes the owner's message fee for the one who follows the link
   }
+
+  // t.me/newbot/<manager>/<suggested_username>?name=<suggested_name> and
+  // tg://newbot?manager=<manager>&username=<suggested_username>&name=<suggested_name> — a managed bot to create for
+  // the bot <manager> (https://core.telegram.org/api/bots/managed-bots)
+  export interface InternalLinkNewBot {
+    _: INTERNAL_LINK_TYPE.NEW_BOT,
+    manager: string,
+    username?: string,
+    name?: string
+  }
 }
 
 export type InternalLinkTypeMap = {
@@ -323,4 +335,5 @@ export type InternalLinkTypeMap = {
   [INTERNAL_LINK_TYPE.CONTACT_TOKEN]: InternalLink.InternalLinkContactToken,
   [INTERNAL_LINK_TYPE.WALLET_SEND]: InternalLink.InternalLinkWalletSend,
   [INTERNAL_LINK_TYPE.TON_CONNECT]: InternalLink.InternalLinkTonConnect,
+  [INTERNAL_LINK_TYPE.NEW_BOT]: InternalLink.InternalLinkNewBot,
 };

@@ -1125,6 +1125,16 @@
     }
   }
 
+  &-managed-bot-link {
+    color: var(--primary-color);
+    cursor: pointer;
+    unicode-bidi: isolate;
+
+    @include hover() {
+      text-decoration: underline;
+    }
+  }
+
   &-unofficial-warning {
     .row-title {
       font-size: var(--font-size-14);

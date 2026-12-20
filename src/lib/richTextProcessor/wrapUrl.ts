@@ -100,6 +100,7 @@ export default function wrapUrl(url: string, safe?: boolean) {
       case 'nft':
       case 'addstyle':
       case 'contact':
+      case 'newbot':
         if(path.length !== 1 && !prefix) {
           onclick = path[0];
           break;

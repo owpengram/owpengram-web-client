@@ -11,12 +11,17 @@ import {LangPackKey} from '@lib/langPack';
 import {useHotReloadGuard} from '@lib/solidjs/hotReloadGuard';
 import {createComputed, createMemo, createSignal, on, onCleanup, Show} from 'solid-js';
 import {bindManagersToSession} from '@lib/accounts/bindManagersToAccount';
+import {
+  BOT_USERNAME_SUFFIX,
+  MAX_FULL_BOT_USERNAME_LENGTH,
+  cleanSuggestedBotUsername,
+  fitBotUsername,
+  getMissingBotUsernameEnding
+} from '@components/popups/createBot/botUsername';
 
 
-const USERNAME_SUFFIX = 'bot';
 const USERNAME_PREFIX = '@';
 const MIN_USERNAME_LENGTH = 3;
-const MAX_USERNAME_LENGTH = 29; // accounting for the trailing "bot" (32 total)
 const MAX_BOT_NAME_LENGTH = 128;
 const USERNAME_REGEX = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 
@@ -32,7 +37,9 @@ export type CreateBotPopupProps = {
   requestingPeerId: PeerId
   suggestedBotName?: string
   suggestedUsername?: string
-  onCreate: (data: {name: string; username: string}) => MaybePromise<boolean>
+  onCreate: (data: {name: string; username: string}) => MaybePromise<boolean | {usernameTaken: true}>
+  /** The popup closed, whether a bot was made or not */
+  onClose?: () => void
 }
 
 const CreateBotPopup = (props: CreateBotPopupProps) => {
@@ -40,8 +47,22 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
 
   const [show, setShow] = createSignal(true);
   const [botName, setBotName] = createSignal(props.suggestedBotName ?? '');
-  const [usernameValue, setUsernameValue] = createSignal(props.suggestedUsername ?? '');
+  const [usernameValue, setUsernameValue] = createSignal(fitBotUsername(cleanSuggestedBotUsername(props.suggestedUsername), [BOT_USERNAME_SUFFIX]));
   const [usernameStatus, setUsernameStatus] = createSignal<UsernameStatus>({state: 'idle'});
+  const [endings, setEndings] = createSignal<string[]>([BOT_USERNAME_SUFFIX]);
+
+  // * besides `bot`, the endings the server lets a bot's username have
+  rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
+    const allowed = (appConfig?.bot_allowed_suffixes || [])
+    .map((ending) => ('' + ending).toLowerCase())
+    .filter((ending) => ending && ending !== BOT_USERNAME_SUFFIX);
+    if(allowed.length) {
+      setEndings([BOT_USERNAME_SUFFIX, ...new Set(allowed)]);
+      setUsernameValue((value) => fitBotUsername(value, endings()));
+    }
+  }).catch(() => {});
+
+  const missingSuffix = createMemo(() => getMissingBotUsernameEnding(usernameValue(), endings()));
 
 
   const trimmedName = createMemo(() => botName().trim());
@@ -54,11 +75,18 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
 
   const submitMutation = createMutation(async() => {
     if(!isValid()) return false;
-    const ok = await props.onCreate({
+    const result = await props.onCreate({
       name: trimmedName(),
       username: fullUsername()
     });
-    return ok;
+
+    // * taken since it was checked: said under the field, as a check would have
+    if(typeof(result) === 'object' && result.usernameTaken) {
+      setUsernameStatus({state: 'taken'});
+      return false;
+    }
+
+    return !!result;
   })
 
   function validateUsernameLocally(value: string): UsernameStatus | undefined {
@@ -72,14 +100,14 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
     if(value.length < MIN_USERNAME_LENGTH) {
       return {state: 'invalid', reason: 'tooShort'};
     }
-    if(value.length > MAX_USERNAME_LENGTH) {
+    if(value.length + getMissingBotUsernameEnding(value, endings()).length > MAX_FULL_BOT_USERNAME_LENGTH) {
       return {state: 'invalid', reason: 'tooLong'};
     }
     return undefined;
   }
 
   // Constantly check username availability when it changes
-  createComputed(on(usernameValue, (value) => {
+  createComputed(on([usernameValue, endings], ([value]) => {
     const managers = bindManagersToSession(rootScope.managers);
     const localResult = validateUsernameLocally(value);
     if(localResult) {
@@ -94,9 +122,7 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
     const timeout = self.setTimeout(async() => {
       if(cancelled) return;
 
-      const fullUsername = value + USERNAME_SUFFIX;
-
-      const result = await managers.appBotsManager.checkUsername(fullUsername);
+      const result = await managers.appBotsManager.checkUsername(value + missingSuffix());
       if(cancelled) return;
 
       if(usernameValue() !== value) return; // out-of-date result
@@ -114,7 +140,7 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
     });
   }));
 
-  const fullUsername = createMemo(() => usernameValue() + USERNAME_SUFFIX);
+  const fullUsername = createMemo(() => usernameValue() + missingSuffix());
 
   const isValid = createMemo(() => {
     return !nameError() && usernameStatus().state === 'available';
@@ -122,11 +148,7 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
 
   function handleUsernameChange(value: string) {
     // Sanitize: lowercase, strip non-allowed chars, prevent typing the suffix manually
-    let cleaned = value.replace(/[^a-zA-Z0-9_]/g, '');
-    if(cleaned.length > MAX_USERNAME_LENGTH) {
-      cleaned = cleaned.slice(0, MAX_USERNAME_LENGTH);
-    }
-    setUsernameValue(cleaned);
+    setUsernameValue(fitBotUsername(value.replace(/[^a-zA-Z0-9_]/g, ''), endings()));
   }
 
   const usernameStatusKey = createMemo((): LangPackKey => {
@@ -158,7 +180,7 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
   });
 
   return (
-    <PopupElement class={styles.popup} show={show()}>
+    <PopupElement class={styles.popup} show={show()} onClose={props.onClose}>
       <PopupElement.Header floating>
         <PopupElement.CloseButton />
       </PopupElement.Header>
@@ -238,7 +260,7 @@ const CreateBotPopup = (props: CreateBotPopupProps) => {
             <div class={styles.usernameOverlay}>
               <span class={styles.usernameOverlayPrefix}>{USERNAME_PREFIX}</span>
               <span class={styles.usernameOverlayValue}>{usernameValue()}</span>
-              <span class={styles.usernameOverlaySuffix}>{USERNAME_SUFFIX}</span>
+              <span class={styles.usernameOverlaySuffix}>{missingSuffix()}</span>
             </div>
           </SimpleFormField>
         </Section>

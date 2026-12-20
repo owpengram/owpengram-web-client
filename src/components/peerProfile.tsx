@@ -291,6 +291,7 @@ const PeerProfile = (props: {
         <PeerProfile.BotMainApp />
         <PeerProfile.LinkedCommunity />
         <PeerProfile.BotVerification />
+        <PeerProfile.ManagedBot />
         <PeerProfile.BotPermissions />
         {props.searchSuperContainer}
       </div>
@@ -1734,6 +1735,51 @@ PeerProfile.BotVerification = () => {
         {content().icon}
         <div class="profile-bot-verification-content text-overflow-wrap">
           {content().text}
+        </div>
+      </div>
+    </Show>
+  );
+};
+
+/**
+ * A managed bot's footer, "Created and managed by @manager.", the manager opening on a click
+ * (tdesktop's `addManagedBotFooter`, Android's `ProfileBotManagedBy`)
+ */
+PeerProfile.ManagedBot = () => {
+  const context = useContext(PeerProfileContext);
+  const {i18n, appImManager, appSidebarRight} = useHotReloadGuard();
+  const managerId = createMemo(() => {
+    const id = (context.fullPeer as UserFull)?.bot_manager_id;
+    return id && +id ? id.toPeerId(false) : undefined;
+  });
+  const manager = usePeer(managerId);
+
+  const content = createMemo(() => {
+    const user = manager() as User.user;
+    if(!user) {
+      return;
+    }
+
+    const username = getPeerActiveUsernames(user)[0];
+    const link = document.createElement('a');
+    link.classList.add('profile-managed-bot-link');
+    link.dir = 'auto';
+    link.append(username ? '@' + username : [user.first_name, user.last_name].filter(Boolean).join(' '));
+    link.addEventListener('click', (e) => {
+      cancelEvent(e);
+      appImManager.setInnerPeer({peerId: user.id.toPeerId(false)});
+      appSidebarRight.toggleSidebar(true);
+    });
+
+    return i18n('Profile.ManagedBot', [link]);
+  });
+
+  return (
+    <Show when={content()}>
+      <div class="profile-bot-verification">
+        <IconTsx icon="bot_filled" />
+        <div class="profile-bot-verification-content text-overflow-wrap">
+          {content()}
         </div>
       </div>
     </Show>

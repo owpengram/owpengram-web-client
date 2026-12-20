@@ -21,6 +21,7 @@ import requestPhone from '@components/requestPhone';
 import showPeerPopup, {PopupPeerHandle, PopupPeerOptions} from '@components/popups/peer';
 import {showPickUser3Popup} from '@components/popups/pickUser';
 import selectRequestPeers from '@components/popups/requestPeer';
+import openCreateManagedBot from '@components/popups/createBot/openCreateManagedBot';
 import TelegramWebView from '@components/telegramWebView';
 import wrapAttachBotIcon from '@components/wrappers/attachBotIcon';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -1195,20 +1196,48 @@ export default class WebApp {
         try {
           const button = await managers.appAttachMenuBotsManager.getRequestedWebViewButton(botId, req_id);
           const buttonType = button?.type;
-          if(buttonType?._ !== 'buttonTypeRequestPeer' || buttonType.peer_type._ === 'requestPeerTypeCreateBot') {
+          if(buttonType?._ !== 'buttonTypeRequestPeer') {
             throw new Error('REQUEST_CHAT_UNSUPPORTED');
           }
 
           const requestingPeerId = botId.toPeerId(false);
-          const requestedPeerIds = await selectRequestPeers({button: buttonType, requestingPeerId});
-          await managers.appMessagesManager.sendBotRequestedPeer(
-            requestingPeerId,
-            buttonType.button_id,
-            requestedPeerIds,
-            {webappReqId: req_id}
-          );
+          const peerType = buttonType.peer_type;
+          // * a Mini App may ask for a bot it will manage: the user makes one, and the app gets it as the
+          // * chat it asked for (tdesktop's `botRequestChat`, Android's `web_app_request_chat`)
+          if(peerType._ === 'requestPeerTypeCreateBot') {
+            sent = await new Promise<boolean>((resolve) => {
+              openCreateManagedBot({
+                managerId: requestingPeerId,
+                suggestedName: peerType.suggested_name,
+                suggestedUsername: peerType.suggested_username,
+                openChat: false,
+                onCreated: async(user) => {
+                  try {
+                    await managers.appMessagesManager.sendBotRequestedPeer(
+                      requestingPeerId,
+                      buttonType.button_id,
+                      [user.id.toPeerId(false)],
+                      {webappReqId: req_id}
+                    );
+                    resolve(true);
+                  } catch{
+                    resolve(false);
+                  }
+                },
+                onCancel: () => resolve(false)
+              });
+            });
+          } else {
+            const requestedPeerIds = await selectRequestPeers({button: buttonType, requestingPeerId});
+            await managers.appMessagesManager.sendBotRequestedPeer(
+              requestingPeerId,
+              buttonType.button_id,
+              requestedPeerIds,
+              {webappReqId: req_id}
+            );
 
-          sent = true;
+            sent = true;
+          }
         } catch{}
 
         telegramWebView.dispatchWebViewEvent(sent ? 'requested_chat_sent' : 'requested_chat_failed', {req_id});

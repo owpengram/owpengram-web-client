@@ -57,6 +57,7 @@ import showBirthdayPopup, {saveMyBirthday} from '@components/popups/birthday';
 import {getStickerSetInputByShortName} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
 import showAddBotToChat from '@components/popups/addBotToChat';
+import openCreateManagedBot from '@components/popups/createBot/openCreateManagedBot';
 import {isJoinVoiceChatAnchor} from '@components/wrappers/joinVoiceChatAnchor';
 import getBotAddToChatScope from '@appManagers/utils/bots/getBotAddToChatScope';
 import parseBotAdminRights from '@appManagers/utils/bots/parseBotAdminRights';
@@ -1208,6 +1209,35 @@ export class InternalLinkProcessor {
         return this.processInternalLink(link);
       }
     });
+
+    // t.me/newbot/<manager>/<suggested_username>?name=<suggested_name> - the server's own link host as well (wrapUrl)
+    addAnchorListener<{pathnameParams: ['newbot', string, string?], uriParams: {name?: string}}>({
+      name: 'newbot',
+      callback: ({pathnameParams, uriParams}) => {
+        const link = this.makeLink(INTERNAL_LINK_TYPE.NEW_BOT, {
+          manager: pathnameParams[1] || '',
+          username: pathnameParams[2],
+          name: uriParams.name
+        });
+
+        return this.processInternalLink(link);
+      }
+    });
+
+    // tg://newbot?manager=<manager>&username=<suggested_username>&name=<suggested_name>
+    addAnchorListener<{uriParams: {manager?: string, username?: string, name?: string}}>({
+      name: 'newbot',
+      protocol: 'tg',
+      callback: ({uriParams}) => {
+        const link = this.makeLink(INTERNAL_LINK_TYPE.NEW_BOT, {
+          manager: uriParams.manager || '',
+          username: uriParams.username,
+          name: uriParams.name
+        });
+
+        return this.processInternalLink(link);
+      }
+    });
   }
 
   /** What `tg://chats/emoji-status` — and its `tg://settings` alias — opens. */
@@ -1641,6 +1671,46 @@ export class InternalLinkProcessor {
     } finally {
       this.processingAddAiStyleSlugs.delete(link.slug);
     }
+  };
+
+  /**
+   * `t.me/newbot/<manager>/...`: the user makes a bot for the bot the link names to manage, with the name and
+   * username it suggests, and its chat opens (tdesktop's `ShowNewBot`). A manager that is not a bot opens
+   * nothing; one that cannot manage bots says so.
+   */
+  public processNewBotLink = async(link: InternalLink.InternalLinkNewBot) => {
+    if(!/^[a-zA-Z0-9._]+$/.test(link.manager)) {
+      return;
+    }
+
+    const managers = bindManagersToSession(this.managers);
+    let manager: User.user;
+    try {
+      manager = await managers.appUsersManager.resolveUserByUsername(link.manager);
+    } catch(err) {
+      if((err as ApiError)?.type === 'MIDDLEWARE') {
+        return;
+      }
+
+      this.showUsernameResolveError(err as ApiError);
+      return;
+    }
+
+    if(!manager?.pFlags.bot) {
+      return;
+    }
+
+    if(!manager.pFlags.bot_can_manage_bots) {
+      toastNew({langPackKey: 'CreateBot.NoManage', langPackArguments: ['@' + link.manager]});
+      return;
+    }
+
+    openCreateManagedBot({
+      managerId: manager.id.toPeerId(false),
+      suggestedName: link.name,
+      suggestedUsername: /^[a-zA-Z0-9._]*$/.test(link.username || '') ? link.username : undefined,
+      viaDeeplink: true
+    });
   };
 
   public processUserPhoneNumberLink = (link: InternalLink.InternalLinkUserPhoneNumber) => {
@@ -2135,7 +2205,8 @@ export class InternalLinkProcessor {
       [INTERNAL_LINK_TYPE.ADD_AI_STYLE]: this.processAddAiStyleLink,
       [INTERNAL_LINK_TYPE.CONTACT_TOKEN]: this.processContactTokenLink,
       [INTERNAL_LINK_TYPE.WALLET_SEND]: this.processWalletSendLink,
-      [INTERNAL_LINK_TYPE.TON_CONNECT]: this.processTonConnectLink
+      [INTERNAL_LINK_TYPE.TON_CONNECT]: this.processTonConnectLink,
+      [INTERNAL_LINK_TYPE.NEW_BOT]: this.processNewBotLink
     };
 
     const processor = map[link._];
