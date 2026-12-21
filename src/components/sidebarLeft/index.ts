@@ -1050,20 +1050,15 @@ export class AppSidebarLeft extends SidebarSlider {
       separator: App.isMainDomain,
       verify: () => App.isMainDomain
     }, {
-      icon: 'help',
-      text: 'TelegramFeatures',
-      onClick: () => {
-        const url = I18n.format('TelegramFeaturesUrl', true);
-        appImManager.openUrl(url);
-      },
-      separator: !App.isMainDomain
-    }, {
+      // * OwpenGram: no "Telegram Features" (Telegram's tips channel), as Android and iOS hide it on
+      // * accounts that are not Telegram's; bugs go to the fork's GitHub issues, not bugs.telegram.org
       icon: 'bug',
       text: 'ReportBug',
+      separator: !App.isMainDomain,
       onClick: () => {
         const a = document.createElement('a');
         setBlankToAnchor(a);
-        a.href = 'https://bugs.telegram.org/?tag_ids=40&sort=time';
+        a.href = 'https://github.com/owpengram/owpengram-web-client/issues';
         document.body.append(a);
         a.click();
         setTimeout(() => {

@@ -8,7 +8,6 @@
 import {ConstructorDeclMap, Message, MessageFwdHeader, Peer, StarsAmount, Update, Updates, UpdatesChannelDifference, UpdatesDifference} from '@layer';
 import {LogTypes} from '@lib/logger';
 import assumeType from '@helpers/assumeType';
-import App from '@config/app';
 import filterUnique from '@helpers/array/filterUnique';
 import {AppManager} from '@appManagers/manager';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
@@ -980,7 +979,7 @@ class ApiUpdatesManager {
             .then((res) => (res.status === 200 && res.ok && res.text()) || Promise.reject())
             .then((text) => {
               const langStr = strs[lang] || strs.en;
-              const pre = `**Telegram Web${App.suffix} ${langStr} ${newVersion}**\n\n`;
+              const pre = `**OwpenGram Web ${langStr} ${newVersion}**\n\n`;
 
               text = pre + text;
 

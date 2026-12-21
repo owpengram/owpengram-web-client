@@ -70,7 +70,7 @@ if(isDEV) {
 const handlebarsPlugin = handlebars({
   context: {
     title: 'OwpenGram Web',
-    description: 'OwpenGram is a self-hosted messaging app.'
+    description: 'OwpenGram Web: open messenger for your own server or a public one.'
   }
 });
 
