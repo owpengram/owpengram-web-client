@@ -23,7 +23,7 @@ import {IS_APPLE, IS_MOBILE_SAFARI} from '@environment/userAgent';
 import appNavigationController, {NavigationItem} from '@components/appNavigationController';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import findUpTag from '@helpers/dom/findUpTag';
-import App from '@config/app';
+import App, {getAppVersionWithRelease} from '@config/app';
 import {OWPENGRAM_REPO_URL} from '@config/owpengram';
 import {getProductName} from '@lib/owpengram/identity';
 import Modes from '@config/modes';
@@ -2051,7 +2051,7 @@ function getVersionLink() {
   });
   const t = document.createElement('span');
   t.classList.add('btn-menu-footer-text');
-  t.textContent = `${getProductName()} Web ${App.suffix} ${App.version} (${App.build})`;
+  t.textContent = `${getProductName()} Web ${App.suffix} ${getAppVersionWithRelease()} (${App.build})`;
   btnMenuFooter.append(t);
 
   return btnMenuFooter;

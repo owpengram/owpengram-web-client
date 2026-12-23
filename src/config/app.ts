@@ -37,10 +37,17 @@ const App = {
   interclientBroadcastChannel: 'tgweb'
 };
 
-// * "OwpenGram Web 2.2 (681)" - how the app names itself under Settings and in Experimental
-// * (OwpenGram: was "Telegram WebK 2.2 (681)", upstream's name)
-export function getAppVersionText() {
-  return `OwpenGram Web ${App.version} (${App.build})`;
+// * "OwpenGram Web 2.3_O11 (685)" - how the app names itself under Settings and in Experimental
+// * (OwpenGram: was "Telegram WebK 2.2 (681)", upstream's name). The "_O11" is our release
+// * (VITE_OWPENGRAM_RELEASE in .env), written after the upstream version as the desktop's
+// * "7.4.1_O11" is; a build without it (empty) shows the upstream version alone
+export function getAppVersionText(release = import.meta.env.VITE_OWPENGRAM_RELEASE) {
+  return `OwpenGram Web ${getAppVersionWithRelease(release)} (${App.build})`;
+}
+
+// * "2.3_O11": the upstream version with our release, for every line that names the version
+export function getAppVersionWithRelease(release = import.meta.env.VITE_OWPENGRAM_RELEASE) {
+  return release ? `${App.version}_${release}` : App.version;
 }
 
 if(App.isMainDomain) { // use Webogram credentials then

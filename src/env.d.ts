@@ -21,6 +21,8 @@ interface ImportMetaEnv {
   readonly VITE_OWPENGRAM_SERVER?: string;
   readonly VITE_OWPENGRAM_EMBEDDED?: string;
   readonly VITE_OWPENGRAM_RSA_MODULUS?: string;
+  // the OwpenGram release (O<N>/O<N>.<M>) shown in the version line, see .env
+  readonly VITE_OWPENGRAM_RELEASE?: string;
   // injected via `define` by vite.preview.config.ts; absent in every other build
   readonly VITE_PREVIEW?: boolean;
   // injected via `define` by vite.preview.config.ts when start-preview.sh is
